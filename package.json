@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": [
     "packages/core",
+    "packages/web",
     "packages/electron",
     "packages/vscode",
     "packages/vscode/webview"
@@ -10,8 +11,10 @@
   "scripts": {
     "build": "npm run build --workspaces",
     "build:core": "npm run build -w @how-do-we-drink/core",
+    "build:web": "npm run build -w @how-do-we-drink/web",
     "build:electron": "npm run build -w @how-do-we-drink/electron",
     "build:vscode": "npm run build -w how-do-we-drink-vscode",
+    "dev:web": "npm run dev -w @how-do-we-drink/web",
     "dev:electron": "npm run dev -w @how-do-we-drink/electron",
     "clean": "rm -rf packages/*/dist packages/*/node_modules node_modules"
   },

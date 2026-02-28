@@ -5,6 +5,7 @@ export {
   BeatDetector,
   FeatureExtractor,
   GenreClassifier,
+  SoundManager,
 } from './audio/index';
 export type {
   AudioBusEvents,
@@ -12,6 +13,7 @@ export type {
   BeatEvent,
   Genre,
   GenreResult,
+  SoundName,
 } from './audio/index';
 
 // ── Physics ──────────────────────────────────────────────────────────────
@@ -33,8 +35,9 @@ export {
   EffectsScene,
   BeatEffects,
   UILayer,
+  IdleAnimationManager,
 } from './rendering/index';
-export type { LayerName } from './rendering/index';
+export type { LayerName, ItemOptions, IdleConfig } from './rendering/index';
 
 // ── Sprites ──────────────────────────────────────────────────────────────
 export * from './sprites/index';
@@ -60,6 +63,7 @@ export type {
   GlassType,
   RecipeStep,
   DrinkRecipe,
+  DrinkIdleConfig,
   TimelineCallbackPayload,
   OnStepCallback,
   StepCallbacks,
@@ -80,6 +84,8 @@ export {
   pointInAABB,
   aabbOverlap,
   DrinkInteraction,
+  InteractionController,
+  OverlayHitDetector,
 } from './interaction/index';
 export type {
   DragEvent,
@@ -98,6 +104,9 @@ export {
   SCENE_HEIGHT,
   TABLE_HEIGHT,
   GLASS_Y_BASE,
+  GLASS_Y_RATIO,
+  TABLE_HEIGHT_RATIO,
+  GLASS_CENTER_X_RATIO,
   MAX_DELTA_TIME,
   GRAVITY,
   FILL_SPEED,
@@ -108,6 +117,10 @@ export {
   SCENE_TRANSITION_DURATION,
   ICE_CUBE_SIZE,
   MAX_ICE_CUBES,
+  GENRE_DETECT_MIN_SECONDS,
+  GENRE_DETECT_MAX_SECONDS,
+  SILENCE_TIMEOUT_SECONDS,
+  GENRE_DETECT_CONFIDENCE,
   createInitialGameState,
   GameLoop,
   GameController,

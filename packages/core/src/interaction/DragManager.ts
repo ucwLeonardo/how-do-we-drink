@@ -22,6 +22,7 @@ interface DragManagerEvents {
   'drag-move': [DragEvent];
   'drag-end': [DragEvent];
   tap: [{ x: number; y: number }];
+  hover: [{ x: number; y: number }];
 }
 
 /**
@@ -144,9 +145,16 @@ export class DragManager extends EventEmitter<DragManagerEvents> {
   }
 
   private handlePointerMove(e: PointerEvent): void {
-    if (!this._isDragging || !this._enabled) return;
+    if (!this._enabled) return;
 
     const pos = this.getLocalPosition(e);
+
+    // Emit hover when not dragging
+    if (!this._isDragging) {
+      this.emit('hover', { x: pos.x, y: pos.y });
+      return;
+    }
+
     const clamped = this.clamp(pos.x, pos.y);
 
     const dx = clamped.x - this._lastX;

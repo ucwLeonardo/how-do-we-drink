@@ -79,3 +79,56 @@ export const MINT_SPRIG: SpriteData = (() => {
     /* 10 */ [__,__,__,ST,__,__,__,__],
   ];
 })();
+
+// ---------------------------------------------------------------------------
+// LEMON_WHEEL_GARNISH  7x7 - Lemon wheel perched on glass rim
+// ---------------------------------------------------------------------------
+export const LEMON_WHEEL_GARNISH: SpriteData = (() => {
+  const R1 = '#DAA520'; // rind dark
+  const R2 = '#FFD700'; // rind
+  const F1 = '#FFF8C0'; // flesh highlight
+  const F2 = '#FFF44F'; // flesh body
+  const CT = '#FFFFF0'; // center pith
+  return [
+    /* 1 */ [__,R1,R2,R2,R2,R1,__],
+    /* 2 */ [R1,F2,F1,F1,F1,F2,R1],
+    /* 3 */ [R2,F1,F2,CT,F2,F1,R2],
+    /* 4 */ [R2,F1,CT,CT,CT,F1,R2],
+    /* 5 */ [R2,F1,F2,CT,F2,F1,R2],
+    /* 6 */ [R1,F2,F1,F1,F1,F2,R1],
+    /* 7 */ [__,R1,R2,R2,R2,R1,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// CINNAMON_STICK_GARNISH  12x3 - Cinnamon stick laid across glass rim
+// ---------------------------------------------------------------------------
+export const CINNAMON_STICK_GARNISH: SpriteData = (() => {
+  const W1 = '#C09060'; // wood highlight
+  const W2 = '#A07040'; // wood body
+  const W3 = '#805030'; // wood shadow
+  return [
+    /* 1 */ [W1,W2,W1,W2,W1,W2,W1,W2,W1,W2,W1,W2],
+    /* 2 */ [W2,W1,W2,W1,W2,W1,W2,W1,W2,W1,W2,W3],
+    /* 3 */ [W3,W3,W3,W3,W3,W3,W3,W3,W3,W3,W3,W3],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// CHERRY_GARNISH  5x6 - Maraschino cherry on glass rim
+// ---------------------------------------------------------------------------
+export const CHERRY_GARNISH: SpriteData = (() => {
+  const S1 = '#3CB371'; // stem green
+  const R1 = '#FF2020'; // cherry highlight
+  const R2 = '#CC0000'; // cherry body
+  const R3 = '#990000'; // cherry shadow
+  const R4 = '#660000'; // cherry deep shadow
+  return [
+    /* 1 */ [__,__,S1,__,__],
+    /* 2 */ [__,__,S1,__,__],
+    /* 3 */ [__,R1,R1,R2,__],
+    /* 4 */ [R1,R2,R1,R2,R3],
+    /* 5 */ [R1,R2,R2,R3,R4],
+    /* 6 */ [__,R3,R3,R4,__],
+  ];
+})();

@@ -195,3 +195,137 @@ export const STEAM_WAND: SpriteData = (() => {
     /* 16 */ [__,M4,M4,__],
   ];
 })();
+
+// ---------------------------------------------------------------------------
+// PARING_KNIFE  4x14 - Small paring knife
+// ---------------------------------------------------------------------------
+export const PARING_KNIFE: SpriteData = (() => {
+  const M1 = '#E8E8E8'; // blade highlight
+  const M2 = '#C0C0C0'; // blade body
+  const M3 = '#969696'; // blade shadow
+  const W1 = '#8B7355'; // handle highlight
+  const W2 = '#6B5340'; // handle body
+  const W3 = '#4A3828'; // handle shadow
+  return [
+    /* 01 */ [__,__,M1,__],
+    /* 02 */ [__,__,M1,__],
+    /* 03 */ [__,M1,M2,__],
+    /* 04 */ [__,M1,M2,__],
+    /* 05 */ [__,M1,M2,__],
+    /* 06 */ [__,M1,M2,M3],
+    /* 07 */ [__,M1,M2,M3],
+    /* 08 */ [__,M2,M3,__],
+    /* 09 */ [__,M3,M3,__],
+    /* 10 */ [__,W1,W2,__],
+    /* 11 */ [W1,W2,W2,W3],
+    /* 12 */ [W1,W2,W2,W3],
+    /* 13 */ [W1,W2,W2,W3],
+    /* 14 */ [__,W3,W3,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// HAWTHORNE_STRAINER  10x6 - Circular strainer with spring coil
+// ---------------------------------------------------------------------------
+export const HAWTHORNE_STRAINER: SpriteData = (() => {
+  const M1 = '#E8E8E8'; // metal highlight
+  const M2 = '#C0C0C0'; // metal body
+  const M3 = '#969696'; // metal shadow
+  const M4 = '#6E6E6E'; // metal deep shadow
+  const SP = '#D0D0D0'; // spring coil
+  return [
+    /* 1 */ [__,__,M1,M1,M1,M1,M1,M1,__,__],
+    /* 2 */ [__,M1,M2,M2,M3,M3,M2,M2,M3,__],
+    /* 3 */ [M1,M2,M3,M2,M3,M2,M3,M2,M2,M3],
+    /* 4 */ [SP,M2,SP,M3,SP,M3,SP,M3,SP,M4],
+    /* 5 */ [__,SP,M3,SP,M3,SP,M3,SP,M4,__],
+    /* 6 */ [__,__,M4,M4,M4,M4,M4,M4,__,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// CITRUS_JUICER  8x8 - Reamer/juicer tool
+// ---------------------------------------------------------------------------
+export const CITRUS_JUICER: SpriteData = (() => {
+  const M1 = '#E8E8E8'; // metal highlight
+  const M2 = '#C0C0C0'; // metal body
+  const M3 = '#969696'; // metal shadow
+  const M4 = '#6E6E6E'; // metal deep shadow
+  return [
+    /* 1 */ [__,__,__,M1,M1,__,__,__],
+    /* 2 */ [__,__,M1,M2,M2,M3,__,__],
+    /* 3 */ [__,M1,M2,M1,M2,M2,M3,__],
+    /* 4 */ [__,M1,M1,M2,M2,M3,M3,__],
+    /* 5 */ [__,M2,M2,M2,M2,M2,M3,__],
+    /* 6 */ [M1,M2,M2,M3,M3,M2,M2,M3],
+    /* 7 */ [M1,M2,M3,M4,M4,M3,M2,M3],
+    /* 8 */ [__,M3,M4,M4,M4,M4,M3,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// ICE_TONGS  6x14 - V-shaped ice tongs
+// ---------------------------------------------------------------------------
+export const ICE_TONGS: SpriteData = (() => {
+  const M1 = '#E8E8E8'; // metal highlight
+  const M2 = '#C0C0C0'; // metal body
+  const M3 = '#969696'; // metal shadow
+  const M4 = '#6E6E6E'; // metal deep shadow
+  return [
+    /* 01 */ [__,M1,M2,M2,M3,__],
+    /* 02 */ [__,M1,M2,M2,M3,__],
+    /* 03 */ [__,__,M1,M3,__,__],
+    /* 04 */ [__,__,M1,M3,__,__],
+    /* 05 */ [__,__,M1,M3,__,__],
+    /* 06 */ [__,__,M1,M3,__,__],
+    /* 07 */ [__,__,M1,M3,__,__],
+    /* 08 */ [__,__,M1,M3,__,__],
+    /* 09 */ [__,M1,__,__,M3,__],
+    /* 10 */ [__,M1,__,__,M3,__],
+    /* 11 */ [M1,M2,__,__,M2,M3],
+    /* 12 */ [M1,M2,__,__,M2,M3],
+    /* 13 */ [M1,M2,M3,M3,M2,M4],
+    /* 14 */ [__,M3,M4,M4,M4,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// CUTTING_BOARD  14x4 - Wooden cutting board
+// ---------------------------------------------------------------------------
+export const CUTTING_BOARD: SpriteData = (() => {
+  const W1 = '#C09060'; // wood highlight
+  const W2 = '#A07040'; // wood body
+  const W3 = '#805030'; // wood shadow
+  const W4 = '#603020'; // wood deep shadow
+  return [
+    /* 1 */ [W1,W1,W1,W1,W1,W1,W1,W1,W1,W1,W1,W1,W1,W1],
+    /* 2 */ [W1,W2,W1,W2,W2,W1,W2,W2,W1,W2,W2,W1,W2,W3],
+    /* 3 */ [W2,W2,W2,W2,W2,W2,W2,W2,W2,W2,W2,W2,W2,W3],
+    /* 4 */ [W3,W3,W4,W3,W3,W4,W3,W3,W4,W3,W3,W4,W3,W4],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// LEWIS_BAG  10x12 - Canvas bag for crushing ice
+// ---------------------------------------------------------------------------
+export const LEWIS_BAG: SpriteData = (() => {
+  const C1 = '#E8DCC8'; // canvas highlight
+  const C2 = '#D0C4A8'; // canvas body
+  const C3 = '#B8A888'; // canvas shadow
+  const C4 = '#A09070'; // canvas deep shadow
+  const ST = '#8B7355'; // strap/tie
+  return [
+    /* 01 */ [__,__,__,ST,ST,ST,ST,__,__,__],
+    /* 02 */ [__,__,ST,C1,C1,C1,C1,ST,__,__],
+    /* 03 */ [__,ST,C1,C2,C2,C2,C2,C1,ST,__],
+    /* 04 */ [__,C1,C2,C2,C2,C2,C2,C2,C3,__],
+    /* 05 */ [C1,C2,C2,C1,C2,C2,C1,C2,C2,C3],
+    /* 06 */ [C1,C2,C2,C2,C2,C2,C2,C2,C2,C3],
+    /* 07 */ [C1,C2,C1,C2,C2,C1,C2,C2,C2,C3],
+    /* 08 */ [C1,C2,C2,C2,C2,C2,C2,C2,C2,C3],
+    /* 09 */ [C2,C3,C2,C2,C2,C2,C2,C2,C3,C4],
+    /* 10 */ [__,C2,C3,C3,C2,C2,C3,C3,C4,__],
+    /* 11 */ [__,__,C3,C4,C3,C3,C4,C4,__,__],
+    /* 12 */ [__,__,__,C4,C4,C4,C4,__,__,__],
+  ];
+})();

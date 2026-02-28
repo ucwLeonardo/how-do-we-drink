@@ -14,4 +14,13 @@ export interface PlatformBridge {
 
   /** Register a handler for messages from the host. */
   onMessage(handler: (message: unknown) => void): void;
+
+  /** Toggle click-through on transparent areas (Electron overlay only). */
+  setIgnoreMouseEvents?(ignore: boolean, forward?: boolean): void;
+
+  /** Move the window by a delta (Electron overlay only). */
+  moveWindow?(dx: number, dy: number): void;
+
+  /** Get the primary display size (Electron overlay only). */
+  getScreenSize?(): Promise<{ width: number; height: number }>;
 }

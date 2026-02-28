@@ -4,6 +4,8 @@ export { AudioBus } from './AudioBus';
 export { BeatDetector } from './BeatDetector';
 export { FeatureExtractor } from './FeatureExtractor';
 export { GenreClassifier } from './GenreClassifier';
+export { SoundManager } from './SoundManager';
+export type { SoundName } from './SoundManager';
 
 export type {
   AudioBusEvents,

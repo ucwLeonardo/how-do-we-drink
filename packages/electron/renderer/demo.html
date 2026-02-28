@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HowDoWeDrink Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; }
+    #app { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module">
+    import { GameController } from '/packages/core/dist/index.js';
+
+    // Minimal browser bridge (no Electron APIs)
+    const bridge = {
+      async getAudioStream() {
+        return navigator.mediaDevices.getUserMedia({ audio: true });
+      },
+      getContainerElement() {
+        return document.getElementById('app');
+      },
+      postMessage(msg) { console.log('bridge msg:', msg); },
+      onMessage(handler) {},
+    };
+
+    async function main() {
+      const controller = new GameController();
+      try {
+        await controller.init(bridge.getContainerElement(), bridge);
+        window.__gc = controller;
+
+        // Pick a random genre and start a drink
+        const genres = ['Jazz', 'Pop', 'Rock', 'Reggae', 'Electronic', 'Classical'];
+        const genre = genres[Math.floor(Math.random() * genres.length)];
+        console.log('Starting drink for genre:', genre);
+        controller.setGenre(genre);
+      } catch (err) {
+        console.error('Init failed:', err);
+        document.body.innerHTML = '<pre style="color:red;padding:20px">' + err.stack + '</pre>';
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>

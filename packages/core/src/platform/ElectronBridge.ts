@@ -6,6 +6,9 @@ declare global {
       getAudioStream(): Promise<MediaStream>;
       postMessage(message: unknown): void;
       onMessage(handler: (message: unknown) => void): void;
+      setIgnoreMouseEvents?(ignore: boolean, forward?: boolean): void;
+      moveWindow?(dx: number, dy: number): void;
+      getScreenSize?(): Promise<{ width: number; height: number }>;
     };
   }
 }
@@ -39,5 +42,20 @@ export class ElectronBridge implements PlatformBridge {
 
   onMessage(handler: (message: unknown) => void): void {
     window.beatbrew?.onMessage?.(handler);
+  }
+
+  setIgnoreMouseEvents(ignore: boolean, forward = true): void {
+    window.beatbrew?.setIgnoreMouseEvents?.(ignore, forward);
+  }
+
+  moveWindow(dx: number, dy: number): void {
+    window.beatbrew?.moveWindow?.(dx, dy);
+  }
+
+  async getScreenSize(): Promise<{ width: number; height: number }> {
+    if (window.beatbrew?.getScreenSize) {
+      return window.beatbrew.getScreenSize();
+    }
+    return { width: window.screen.width, height: window.screen.height };
   }
 }

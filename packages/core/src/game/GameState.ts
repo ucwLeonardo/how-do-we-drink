@@ -1,6 +1,6 @@
 import type { DrinkRecipe, RecipeStep } from '../drinks/DrinkRecipe';
 
-export type GamePhase = 'idle' | 'making' | 'complete' | 'emptying';
+export type GamePhase = 'idle' | 'detecting' | 'making' | 'complete' | 'emptying';
 
 /**
  * GameState is the single source of truth for all game-related state.
@@ -55,6 +55,18 @@ export interface GameState {
 
   /** The current liquid color in the glass (hex). */
   liquidColor: string;
+
+  /** Timestamp when detection phase started (performance.now()). */
+  detectingStartTime: number;
+
+  /** Genre being accumulated during detection. */
+  detectingGenre: string;
+
+  /** Whether idle animations (ice melting, foam, bubbles) are active. */
+  idleAnimationsActive: boolean;
+
+  /** Timestamp when the complete phase started (performance.now()). */
+  completePhaseTime: number;
 }
 
 /**
@@ -78,5 +90,9 @@ export function createInitialGameState(): GameState {
     iceCubeCount: 0,
     isShaking: false,
     liquidColor: '#000000',
+    detectingStartTime: 0,
+    detectingGenre: '',
+    idleAnimationsActive: false,
+    completePhaseTime: 0,
   };
 }

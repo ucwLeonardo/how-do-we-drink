@@ -31,4 +31,16 @@ contextBridge.exposeInMainWorld('beatbrew', {
   onMessage(handler: (message: any) => void): void {
     ipcRenderer.on('beatbrew-message', (_event, message) => handler(message));
   },
+
+  setIgnoreMouseEvents(ignore: boolean, forward = true): void {
+    ipcRenderer.send('set-ignore-mouse', ignore, forward);
+  },
+
+  moveWindow(dx: number, dy: number): void {
+    ipcRenderer.send('move-window', dx, dy);
+  },
+
+  async getScreenSize(): Promise<{ width: number; height: number }> {
+    return ipcRenderer.invoke('get-screen-size');
+  },
 });

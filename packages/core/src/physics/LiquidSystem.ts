@@ -1,7 +1,7 @@
 import Matter from 'matter-js';
 
-const MAX_PARTICLES = 200;
-const PARTICLE_RADIUS = 2;
+const MAX_PARTICLES = 350;
+const PARTICLE_RADIUS = 2.5;
 const OUT_OF_BOUNDS_MARGIN = 200;
 
 export interface LiquidParticle {
@@ -14,6 +14,8 @@ interface InternalParticle {
   body: Matter.Body;
   color: string;
   active: boolean;
+  /** Liquid density weight (0-1). Higher = heavier, sinks to bottom. */
+  density: number;
 }
 
 /**
@@ -38,8 +40,9 @@ export class LiquidSystem {
    * @param y - Spawn Y position.
    * @param color - Hex color string for the particle.
    * @param rate - Number of particles to emit this call.
+   * @param liquidDensity - Density weight 0-1 (higher = heavier, sinks). Default 0.5.
    */
-  pour(x: number, y: number, color: string, rate: number): void {
+  pour(x: number, y: number, color: string, rate: number, liquidDensity = 0.5): void {
     for (let i = 0; i < rate; i++) {
       if (this.getParticleCount() >= MAX_PARTICLES) return;
 
@@ -52,18 +55,20 @@ export class LiquidSystem {
         });
         Matter.Body.setVelocity(recycled.body, { x: 0, y: 0 });
         recycled.color = color;
+        recycled.density = liquidDensity;
         recycled.active = true;
         continue;
       }
 
-      // Create new particle
+      // Create new particle with tuned physics
       const body = Matter.Bodies.circle(
         x + (Math.random() - 0.5) * 4,
         y + (Math.random() - 0.5) * 4,
         PARTICLE_RADIUS,
         {
-          restitution: 0.3,
-          friction: 0.05,
+          restitution: 0.15,
+          friction: 0.08,
+          frictionAir: 0.02,
           density: 0.001,
           collisionFilter: {
             group: -1, // Negative group means no inter-particle collision
@@ -73,7 +78,7 @@ export class LiquidSystem {
       );
 
       Matter.Composite.add(this.world, body);
-      this.pool.push({ body, color, active: true });
+      this.pool.push({ body, color, active: true, density: liquidDensity });
     }
   }
 
@@ -107,6 +112,7 @@ export class LiquidSystem {
 
   /**
    * Recycle particles that have fallen far out of bounds.
+   * Apply density-based downward force for liquid layering.
    */
   update(): void {
     for (const p of this.pool) {
@@ -122,6 +128,15 @@ export class LiquidSystem {
         // Park far off-screen
         Matter.Body.setPosition(p.body, { x: -9999, y: -9999 });
         Matter.Body.setVelocity(p.body, { x: 0, y: 0 });
+        continue;
+      }
+
+      // Apply density-based downward force for liquid layering
+      // Heavy liquids (density > 0.5) get extra downward force
+      // Light liquids (density < 0.5) get slight upward force
+      const densityForce = (p.density - 0.5) * 0.000005;
+      if (Math.abs(densityForce) > 0.0000001) {
+        Matter.Body.applyForce(p.body, p.body.position, { x: 0, y: densityForce });
       }
     }
   }

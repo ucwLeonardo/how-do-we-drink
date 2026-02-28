@@ -1,5 +1,22 @@
-import { Texture } from 'pixi.js';
+import { Assets, Texture } from 'pixi.js';
 import type { SpriteData } from './SpriteData';
+
+/** Either inline pixel-art data or an already-resolved PixiJS texture. */
+export type SpriteInput = SpriteData | Texture;
+
+/** Type guard: returns true when the input is an inline SpriteData array. */
+export function isSpriteData(input: SpriteInput): input is SpriteData {
+  return Array.isArray(input);
+}
+
+/**
+ * Resolve a SpriteInput to a Texture. If it is already a Texture, returns as-is.
+ * Otherwise creates one from SpriteData.
+ */
+export function resolveTexture(name: string, input: SpriteInput): Texture {
+  if (!isSpriteData(input)) return input;
+  return createTextureFromSprite(name, input);
+}
 
 const textureCache = new Map<string, Texture>();
 
@@ -70,4 +87,17 @@ export function clearAllCachedTextures(): void {
     tex.destroy(true);
   }
   textureCache.clear();
+}
+
+/**
+ * Load a texture from a URL (PNG image) and cache it by name.
+ * Uses PixiJS Assets.load for efficient network loading and caching.
+ */
+export async function loadTextureFromURL(name: string, url: string): Promise<Texture> {
+  const cached = textureCache.get(name);
+  if (cached) return cached;
+
+  const texture = await Assets.load<Texture>(url);
+  textureCache.set(name, texture);
+  return texture;
 }

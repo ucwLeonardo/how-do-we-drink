@@ -1,4 +1,4 @@
-export type { StepType, GlassType, RecipeStep, DrinkRecipe } from './DrinkRecipe';
+export type { StepType, GlassType, RecipeStep, DrinkRecipe, DrinkIdleConfig } from './DrinkRecipe';
 export { buildTimeline } from './DrinkTimeline';
 export type { TimelineCallbackPayload, OnStepCallback } from './DrinkTimeline';
 export { executeStep } from './StepExecutor';
