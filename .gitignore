@@ -29,3 +29,9 @@ out/
 # Claude config
 .claude/
 .mcp.json
+
+# Worktrees
+.worktrees/
+
+# Playwright MCP
+.playwright-mcp/
