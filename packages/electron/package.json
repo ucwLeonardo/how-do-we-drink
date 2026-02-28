@@ -1,0 +1,20 @@
+{
+  "name": "@how-do-we-drink/electron",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "vite build && tsc -p tsconfig.main.json",
+    "dev": "vite",
+    "start": "electron dist/main.js"
+  },
+  "dependencies": {
+    "@how-do-we-drink/core": "workspace:*"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.3.5"
+  }
+}
