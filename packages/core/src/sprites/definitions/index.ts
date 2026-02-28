@@ -1,3 +1,4 @@
+// Glassware
 export {
   ROCKS_GLASS,
   MARTINI_GLASS,
@@ -5,8 +6,9 @@ export {
   V60_DRIPPER,
   TALL_GLASS,
   COUPE_GLASS,
-} from './glassware.js';
+} from './glassware';
 
+// Tools
 export {
   SHAKER,
   JIGGER,
@@ -15,8 +17,9 @@ export {
   TAMPER,
   MILK_JUG,
   STEAM_WAND,
-} from './tools.js';
+} from './tools';
 
+// Ingredients
 export {
   WHISKEY_BOTTLE,
   TEQUILA_BOTTLE,
@@ -28,29 +31,33 @@ export {
   SUGAR_CUBE,
   COFFEE_BEANS,
   ICE_CUBE,
-} from './ingredients.js';
+} from './ingredients';
 
+// Machines
 export {
   ESPRESSO_MACHINE,
   COFFEE_GRINDER,
   KETTLE,
-} from './machines.js';
+} from './machines';
 
+// Garnishes
 export {
   ORANGE_PEEL,
   LIME_WHEEL,
   COFFEE_BEAN_GARNISH,
   MINT_SPRIG,
-} from './garnishes.js';
+} from './garnishes';
 
+// Table / surfaces
 export {
   BAR_SURFACE,
   COASTER,
-} from './table.js';
+} from './table';
 
+// Effects / animations
 export {
   SPLASH_FRAMES,
   STEAM_FRAMES,
   BUBBLE,
   FOAM_LINE,
-} from './effects.js';
+} from './effects';

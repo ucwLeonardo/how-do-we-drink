@@ -1,51 +1,38 @@
-import type { Genre } from '../audio/types.js';
-
-/** All possible step types for drink preparation. */
 export type StepType =
-  | 'set-glass'
-  | 'add-ice'
-  | 'pour-spirit'
-  | 'pour-mixer'
-  | 'pour-liqueur'
+  | 'pour'
   | 'muddle'
   | 'stir'
   | 'shake'
   | 'strain'
+  | 'add-ice'
   | 'garnish'
-  | 'add-sugar'
-  | 'grind-coffee'
+  | 'grind'
   | 'tamp'
-  | 'brew-espresso'
-  | 'steam-milk'
-  | 'pour-water'
+  | 'extract'
   | 'bloom'
-  | 'latte-art';
+  | 'pour-over'
+  | 'steam-milk'
+  | 'pour-milk'
+  | 'add-sugar'
+  | 'squeeze'
+  | 'fill'
+  | 'layer';
 
-/** Glass types available. */
-export type GlassType =
-  | 'rocks'
-  | 'martini'
-  | 'coffee-mug'
-  | 'v60'
-  | 'tall'
-  | 'coupe';
+export type GlassType = 'rocks' | 'martini' | 'tall' | 'mug' | 'v60' | 'coupe';
 
-/** A single step in a drink recipe. */
 export interface RecipeStep {
   type: StepType;
-  duration: number; // seconds
-  label: string;
-  /** Optional parameters specific to step type. */
-  params?: Record<string, string | number | boolean>;
+  duration: number;
+  ingredient?: string;
+  tool?: string;
+  liquidColor?: string;
+  description: string;
 }
 
-/** Full drink recipe definition. */
 export interface DrinkRecipe {
   name: string;
-  genre: Genre;
   glass: GlassType;
-  liquidColor: number; // hex color for liquid particles
   steps: RecipeStep[];
-  garnishType?: string;
-  description?: string;
+  garnish?: string;
+  genre: string;
 }

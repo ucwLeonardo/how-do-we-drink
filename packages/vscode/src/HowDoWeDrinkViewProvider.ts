@@ -1,105 +1,55 @@
 import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
 
-/**
- * WebviewViewProvider that hosts the HowDoWeDrink webview panel.
- * Rewrites asset URLs to use webview-safe URIs.
- */
 export class HowDoWeDrinkViewProvider implements vscode.WebviewViewProvider {
-  public static readonly viewId = 'howDoWeDrink.view';
-  private view: vscode.WebviewView | null = null;
+  private webviewView: vscode.WebviewView | undefined;
 
-  constructor(private readonly extensionUri: vscode.Uri) {}
+  constructor(private readonly context: vscode.ExtensionContext) {}
 
-  resolveWebviewView(
-    webviewView: vscode.WebviewView,
-    _context: vscode.WebviewViewResolveContext,
-    _token: vscode.CancellationToken,
-  ): void {
-    this.view = webviewView;
+  resolveWebviewView(webviewView: vscode.WebviewView) {
+    this.webviewView = webviewView;
 
     webviewView.webview.options = {
       enableScripts: true,
       localResourceRoots: [
-        vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview'),
+        vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview'),
       ],
     };
 
-    webviewView.webview.html = this.getHtml(webviewView.webview);
+    webviewView.webview.html = this.getWebviewContent(webviewView.webview);
 
-    // Handle messages from the webview
     webviewView.webview.onDidReceiveMessage((message) => {
-      switch (message.type) {
-        case 'state-update':
-          // Could update status bar, badges, etc.
-          break;
-        case 'error':
-          vscode.window.showErrorMessage(
-            `HowDoWeDrink: ${message.error ?? 'Unknown error'}`,
-          );
-          break;
+      if (message.type === 'ready') {
+        console.log('[HowDoWeDrink] Webview ready');
       }
     });
   }
 
-  /** Send a message to the webview. */
-  postMessage(message: unknown): void {
-    this.view?.webview.postMessage(message);
-  }
+  private getWebviewContent(webview: vscode.Webview): string {
+    const distPath = vscode.Uri.joinPath(this.context.extensionUri, 'dist', 'webview');
+    const indexPath = vscode.Uri.joinPath(distPath, 'index.html').fsPath;
 
-  private getHtml(webview: vscode.Webview): string {
-    const webviewDir = vscode.Uri.joinPath(
-      this.extensionUri,
-      'dist',
-      'webview',
-    );
-
-    const scriptUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(webviewDir, 'main.js'),
-    );
-
-    const styleUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(webviewDir, 'style.css'),
-    );
-
-    const nonce = getNonce();
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy"
-    content="default-src 'none';
-    style-src ${webview.cspSource} 'unsafe-inline';
-    script-src 'nonce-${nonce}';
-    img-src ${webview.cspSource} blob: data:;
-    media-src mediastream:;
-    connect-src blob: data:;" />
-  <link rel="stylesheet" href="${styleUri}" />
-  <title>HowDoWeDrink</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; }
-    #app {
-      width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
+    if (!fs.existsSync(indexPath)) {
+      return `<!DOCTYPE html>
+<html><body>
+<p>HowDoWeDrink webview not built. Run <code>npm run build</code> in the webview package.</p>
+</body></html>`;
     }
-    #app canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-  </style>
-</head>
-<body>
-  <div id="app"></div>
-  <script nonce="${nonce}" src="${scriptUri}"></script>
-</body>
-</html>`;
-  }
-}
 
-function getNonce(): string {
-  let text = '';
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  for (let i = 0; i < 32; i++) {
-    text += chars.charAt(Math.floor(Math.random() * chars.length));
+    let html = fs.readFileSync(indexPath, 'utf-8');
+
+    // Replace relative paths with webview URIs
+    html = html.replace(/(href|src)="\.\/([^"]+)"/g, (_match, attr, filePath) => {
+      const fileUri = vscode.Uri.joinPath(distPath, filePath);
+      const webviewUri = webview.asWebviewUri(fileUri);
+      return `${attr}="${webviewUri}"`;
+    });
+
+    return html;
   }
-  return text;
+
+  dispose() {
+    this.webviewView = undefined;
+  }
 }

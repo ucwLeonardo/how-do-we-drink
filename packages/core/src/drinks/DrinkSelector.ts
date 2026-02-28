@@ -1,16 +1,30 @@
-import type { Genre } from '../audio/types.js';
-import type { DrinkRecipe } from './DrinkRecipe.js';
-import { OldFashioned } from './recipes/OldFashioned.js';
-import { Margarita } from './recipes/Margarita.js';
-import { LongIslandIcedTea } from './recipes/LongIslandIcedTea.js';
-import { Mojito } from './recipes/Mojito.js';
-import { EspressoMartini } from './recipes/EspressoMartini.js';
-import { PourOverV60 } from './recipes/PourOverV60.js';
-import { Espresso } from './recipes/Espresso.js';
-import { LatteArt } from './recipes/LatteArt.js';
+import type { DrinkRecipe } from './DrinkRecipe';
+import { OldFashioned } from './recipes/OldFashioned';
+import { Margarita } from './recipes/Margarita';
+import { LongIslandIcedTea } from './recipes/LongIslandIcedTea';
+import { Mojito } from './recipes/Mojito';
+import { EspressoMartini } from './recipes/EspressoMartini';
+import { PourOverV60 } from './recipes/PourOverV60';
+import { Espresso } from './recipes/Espresso';
+import { LatteArt } from './recipes/LatteArt';
 
-/** All available recipes. */
-export const ALL_RECIPES: DrinkRecipe[] = [
+/**
+ * Maps music genres to their corresponding drink recipes.
+ * Some genres map to multiple recipes; selectDrink picks one at random.
+ */
+const genreRecipeMap: Record<string, DrinkRecipe[]> = {
+  Jazz: [OldFashioned],
+  Pop: [Margarita, LatteArt],
+  Rock: [LongIslandIcedTea, Espresso],
+  Reggae: [Mojito],
+  Electronic: [EspressoMartini],
+  Classical: [PourOverV60],
+  'Pop/Indie': [LatteArt],
+  'Rock alt': [Espresso],
+};
+
+/** All available recipes for iteration or UI display. */
+export const allRecipes: DrinkRecipe[] = [
   OldFashioned,
   Margarita,
   LongIslandIcedTea,
@@ -21,33 +35,26 @@ export const ALL_RECIPES: DrinkRecipe[] = [
   LatteArt,
 ];
 
-/** Primary genre-to-recipe map (one per genre). */
-const genreMap: Record<Genre, DrinkRecipe[]> = {
-  jazz: [OldFashioned],
-  pop: [Margarita, LatteArt],
-  rock: [LongIslandIcedTea, Espresso],
-  reggae: [Mojito],
-  electronic: [EspressoMartini],
-  classical: [PourOverV60],
-};
+/**
+ * Select a drink recipe for a given genre.
+ * Falls back to a random recipe when the genre is unrecognized.
+ */
+export function selectDrink(genre: string): DrinkRecipe {
+  const candidates = genreRecipeMap[genre];
+
+  if (candidates && candidates.length > 0) {
+    const index = Math.floor(Math.random() * candidates.length);
+    return candidates[index];
+  }
+
+  // Fallback: pick a random recipe
+  const index = Math.floor(Math.random() * allRecipes.length);
+  return allRecipes[index];
+}
 
 /**
- * Select a drink recipe based on detected genre.
- * If multiple recipes exist for a genre, rotates between them.
+ * Returns all genres that have mapped recipes.
  */
-export function selectDrink(genre: Genre, previousName?: string): DrinkRecipe {
-  const candidates = genreMap[genre] ?? [OldFashioned];
-
-  if (candidates.length === 1) {
-    return candidates[0];
-  }
-
-  // If we have a previous drink, pick a different one
-  if (previousName) {
-    const next = candidates.find((r) => r.name !== previousName);
-    if (next) return next;
-  }
-
-  // Random selection
-  return candidates[Math.floor(Math.random() * candidates.length)];
+export function getAvailableGenres(): string[] {
+  return Object.keys(genreRecipeMap);
 }

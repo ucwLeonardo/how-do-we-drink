@@ -7,92 +7,106 @@ import {
   BlurFilter,
   ColorMatrixFilter,
 } from 'pixi.js';
+import type { LiquidParticle } from '../physics/LiquidSystem';
+
+const PARTICLE_DRAW_RADIUS = 8;
+const BLUR_STRENGTH = 6;
+const CONTRAST_BOOST = 1.8;
 
 /**
- * Renders liquid particles as soft metaballs using blur + threshold.
- * Draws circles to a RenderTexture, applies BlurFilter, then
- * boosts contrast with ColorMatrixFilter to create blobby liquid look.
+ * Renders liquid particles as a metaball effect using blur + threshold.
+ *
+ * Technique:
+ * 1. Draw each particle as a large soft circle onto a RenderTexture.
+ * 2. Apply a BlurFilter to smear the circles together.
+ * 3. Apply a ColorMatrixFilter with boosted contrast to threshold
+ *    the blurred result into blobby metaball shapes.
  */
 export class MetaballRenderer {
-  private renderTexture: RenderTexture | null = null;
-  private sprite: Sprite | null = null;
-  private circleContainer: Container;
   private app: Application | null = null;
-  private readonly width: number;
-  private readonly height: number;
+  private renderTexture: RenderTexture | null = null;
+  private particleContainer: Container | null = null;
+  private outputSprite: Sprite | null = null;
+  private blurFilter: BlurFilter | null = null;
+  private contrastFilter: ColorMatrixFilter | null = null;
+  private particleGraphics: Graphics | null = null;
 
-  constructor(width: number, height: number) {
-    this.width = width;
-    this.height = height;
-    this.circleContainer = new Container();
-  }
-
-  /** Initialize the render texture and filters. Requires a live PixiJS app. */
-  async init(app: Application): Promise<void> {
+  /**
+   * Set up render textures and filters.
+   * @param app - The PixiJS Application.
+   * @param width - Render width.
+   * @param height - Render height.
+   */
+  init(app: Application, width: number, height: number): void {
     this.app = app;
 
     this.renderTexture = RenderTexture.create({
-      width: this.width,
-      height: this.height,
-      resolution: 1,
+      width,
+      height,
     });
 
-    this.sprite = new Sprite(this.renderTexture);
-    this.sprite.label = 'metaball-liquid';
+    this.particleContainer = new Container();
+    this.particleGraphics = new Graphics();
+    this.particleContainer.addChild(this.particleGraphics);
 
-    // Blur for soft circles
-    const blur = new BlurFilter({
-      strength: 6,
-      quality: 2,
-    });
+    this.blurFilter = new BlurFilter({ strength: BLUR_STRENGTH });
+    this.contrastFilter = new ColorMatrixFilter();
+    this.contrastFilter.contrast(CONTRAST_BOOST, false);
 
-    // Contrast boost to threshold the blurred circles into blobs
-    const colorMatrix = new ColorMatrixFilter();
-    colorMatrix.contrast(1.8, false);
-
-    this.sprite.filters = [blur, colorMatrix];
+    this.outputSprite = new Sprite(this.renderTexture);
+    this.outputSprite.filters = [this.blurFilter, this.contrastFilter];
   }
 
   /**
-   * Render particle positions as metaballs.
-   * @param particles - Array of {x, y} positions
-   * @param color - Fill color as hex number (e.g., 0xD4A574)
+   * Render the particle data into the metaball texture.
+   * Call this each frame with the latest particle positions.
    */
-  render(particles: { x: number; y: number }[], color: number): void {
-    if (!this.app || !this.renderTexture) return;
-
-    // Clear container and redraw circles
-    this.circleContainer.removeChildren();
-
-    const g = new Graphics();
-    for (const p of particles) {
-      g.circle(p.x, p.y, 5);
+  render(particles: LiquidParticle[]): void {
+    if (!this.app || !this.renderTexture || !this.particleGraphics || !this.particleContainer) {
+      return;
     }
-    g.fill(color);
-    this.circleContainer.addChild(g);
 
-    // Render to texture
+    const g = this.particleGraphics;
+    g.clear();
+
+    for (const p of particles) {
+      // Parse hex color to numeric
+      const colorNum = parseInt(p.color.replace('#', ''), 16);
+      g.circle(p.x, p.y, PARTICLE_DRAW_RADIUS);
+      g.fill({ color: colorNum, alpha: 0.7 });
+    }
+
+    // Render the particle container into the render texture
     this.app.renderer.render({
-      container: this.circleContainer,
+      container: this.particleContainer,
       target: this.renderTexture,
       clear: true,
     });
   }
 
-  /** Get the output sprite for adding to a scene. */
-  getSprite(): Sprite | null {
-    return this.sprite;
+  /**
+   * The output sprite that should be added to the scene.
+   * It displays the metaball-processed liquid.
+   */
+  getSprite(): Sprite {
+    if (!this.outputSprite) {
+      throw new Error('MetaballRenderer: not initialized. Call init() first.');
+    }
+    return this.outputSprite;
   }
 
+  /**
+   * Clean up GPU resources.
+   */
   dispose(): void {
-    this.circleContainer.destroy({ children: true });
-    if (this.renderTexture) {
-      this.renderTexture.destroy(true);
-      this.renderTexture = null;
-    }
-    if (this.sprite) {
-      this.sprite.destroy();
-      this.sprite = null;
-    }
+    this.renderTexture?.destroy(true);
+    this.outputSprite?.destroy();
+    this.particleGraphics?.destroy();
+    this.particleContainer?.destroy({ children: true });
+    this.renderTexture = null;
+    this.outputSprite = null;
+    this.particleGraphics = null;
+    this.particleContainer = null;
+    this.app = null;
   }
 }

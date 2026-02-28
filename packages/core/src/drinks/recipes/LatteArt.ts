@@ -1,42 +1,42 @@
-import type { DrinkRecipe } from '../DrinkRecipe.js';
+import type { DrinkRecipe } from '../DrinkRecipe';
 
-/** Latte Art - alternative drink for Pop/Indie genre. */
 export const LatteArt: DrinkRecipe = {
   name: 'Latte Art',
-  genre: 'pop',
-  glass: 'coffee-mug',
-  liquidColor: 0x5d4037,
-  description: 'A silky latte with steamed milk art.',
+  glass: 'mug',
+  genre: 'Pop',
   steps: [
-    { type: 'set-glass', duration: 1, label: 'Place latte cup' },
     {
-      type: 'grind-coffee',
-      duration: 2,
-      label: 'Grind beans fine',
+      type: 'grind',
+      duration: 2.0,
+      tool: 'grinder',
+      ingredient: 'coffee beans',
+      description: 'Grind coffee beans for espresso',
     },
     {
       type: 'tamp',
-      duration: 1.5,
-      label: 'Tamp and polish',
-      params: { pressure: 30 },
+      duration: 1.0,
+      tool: 'tamper',
+      description: 'Tamp the grounds evenly',
     },
     {
-      type: 'brew-espresso',
-      duration: 3,
-      label: 'Pull double shot',
-      params: { time: 28, yield: 45 },
+      type: 'extract',
+      duration: 3.0,
+      tool: 'espresso machine',
+      liquidColor: '#3C1503',
+      description: 'Pull a double shot of espresso',
     },
     {
       type: 'steam-milk',
-      duration: 3,
-      label: 'Steam milk to microfoam',
-      params: { temp: 65 },
+      duration: 3.0,
+      tool: 'steam wand',
+      ingredient: 'milk',
+      description: 'Steam milk to silky microfoam',
     },
     {
-      type: 'latte-art',
-      duration: 4,
-      label: 'Pour latte art - rosetta',
-      params: { pattern: 'rosetta' },
+      type: 'pour-milk',
+      duration: 3.0,
+      liquidColor: '#FFF8E7',
+      description: 'Pour steamed milk with latte art technique',
     },
   ],
 };

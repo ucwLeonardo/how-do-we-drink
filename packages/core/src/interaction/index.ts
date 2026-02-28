@@ -1,6 +1,6 @@
-export { DragManager } from './DragManager.js';
-export type { DragEvents } from './DragManager.js';
-export { HitTester, pointInAABB, aabbOverlap } from './HitTester.js';
-export type { AABB, HitTarget } from './HitTester.js';
-export { DrinkInteraction } from './DrinkInteraction.js';
-export type { DrinkInteractionEvents } from './DrinkInteraction.js';
+export { DragManager } from './DragManager';
+export type { DragEvent, DragBounds } from './DragManager';
+export { HitTester, pointInAABB, aabbOverlap } from './HitTester';
+export type { AABB, HitTarget } from './HitTester';
+export { DrinkInteraction } from './DrinkInteraction';
+export type { DrinkInteractionConfig } from './DrinkInteraction';

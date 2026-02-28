@@ -1,7 +1,12 @@
 {
   "name": "how-do-we-drink",
   "private": true,
-  "workspaces": ["packages/core", "packages/electron", "packages/vscode", "packages/vscode/webview"],
+  "workspaces": [
+    "packages/core",
+    "packages/electron",
+    "packages/vscode",
+    "packages/vscode/webview"
+  ],
   "scripts": {
     "build": "npm run build --workspaces",
     "build:core": "npm run build -w @how-do-we-drink/core",
@@ -10,5 +15,7 @@
     "dev:electron": "npm run dev -w @how-do-we-drink/electron",
     "clean": "rm -rf packages/*/dist packages/*/node_modules node_modules"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

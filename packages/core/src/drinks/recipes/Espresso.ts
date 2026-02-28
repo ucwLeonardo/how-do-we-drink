@@ -1,30 +1,29 @@
-import type { DrinkRecipe } from '../DrinkRecipe.js';
+import type { DrinkRecipe } from '../DrinkRecipe';
 
-/** Espresso - alternative drink for Rock genre. */
 export const Espresso: DrinkRecipe = {
   name: 'Espresso',
-  genre: 'rock',
-  glass: 'coffee-mug',
-  liquidColor: 0x3e2723,
-  description: 'A bold, intense single shot of espresso.',
+  glass: 'mug',
+  genre: 'Rock',
   steps: [
-    { type: 'set-glass', duration: 1, label: 'Place demitasse cup' },
     {
-      type: 'grind-coffee',
-      duration: 2,
-      label: 'Grind beans fine',
+      type: 'grind',
+      duration: 2.0,
+      tool: 'grinder',
+      ingredient: 'coffee beans',
+      description: 'Grind espresso-fine coffee beans',
     },
     {
       type: 'tamp',
-      duration: 1.5,
-      label: 'Tamp grounds evenly',
-      params: { pressure: 30 },
+      duration: 1.0,
+      tool: 'tamper',
+      description: 'Tamp the grounds with firm, even pressure',
     },
     {
-      type: 'brew-espresso',
-      duration: 3.5,
-      label: 'Pull espresso shot',
-      params: { time: 28, yield: 36 },
+      type: 'extract',
+      duration: 3.0,
+      tool: 'espresso machine',
+      liquidColor: '#3C1503',
+      description: 'Extract a rich shot of espresso',
     },
   ],
 };

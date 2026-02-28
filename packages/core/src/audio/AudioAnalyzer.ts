@@ -1,80 +1,127 @@
 /**
- * Web Audio AnalyserNode wrapper for frequency-domain analysis.
- * Splits spectrum into bass / mid / high energy bands.
+ * AudioAnalyzer wraps the Web Audio API AnalyserNode, providing convenient
+ * access to frequency and time-domain data as well as band-specific energy
+ * readings used downstream by the beat detector and feature extractor.
  */
 export class AudioAnalyzer {
   private analyser: AnalyserNode;
   private freqData: Float32Array;
-  private sampleRate: number;
+  private timeData: Float32Array;
+  private ctx: AudioContext;
+  private disposed = false;
 
-  constructor(audioCtx: AudioContext, source: AudioNode, fftSize = 2048) {
-    this.analyser = audioCtx.createAnalyser();
-    this.analyser.fftSize = fftSize;
+  constructor(audioContext: AudioContext) {
+    this.ctx = audioContext;
+    this.analyser = audioContext.createAnalyser();
+    this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0.8;
+
+    const binCount = this.analyser.frequencyBinCount; // fftSize / 2 = 1024
+    this.freqData = new Float32Array(binCount);
+    this.timeData = new Float32Array(binCount);
+  }
+
+  /** Connect an upstream AudioNode into this analyzer. */
+  connect(source: AudioNode): void {
     source.connect(this.analyser);
-
-    this.freqData = new Float32Array(this.analyser.frequencyBinCount);
-    this.sampleRate = audioCtx.sampleRate;
   }
 
-  /** Refresh the internal frequency data snapshot. */
-  update(): void {
-    this.analyser.getFloatFrequencyData(this.freqData);
-  }
-
-  /** Frequency resolution per bin in Hz. */
-  private get binHz(): number {
-    return this.sampleRate / (this.analyser.frequencyBinCount * 2);
-  }
-
-  /** Convert a dB value to linear power (0-1 range, clamped). */
-  private dbToLinear(db: number): number {
-    // AnalyserNode returns dBFS; -100 is silence, 0 is max
-    const clamped = Math.max(-100, Math.min(0, db));
-    return Math.pow(10, clamped / 20);
-  }
-
-  /** Sum linear power across a frequency range. */
-  private bandEnergy(lowHz: number, highHz: number): number {
-    const lowBin = Math.max(0, Math.floor(lowHz / this.binHz));
-    const highBin = Math.min(
-      this.freqData.length - 1,
-      Math.ceil(highHz / this.binHz),
-    );
-    let sum = 0;
-    for (let i = lowBin; i <= highBin; i++) {
-      sum += this.dbToLinear(this.freqData[i]);
+  /** Disconnect the analyzer from the audio graph. */
+  disconnect(): void {
+    try {
+      this.analyser.disconnect();
+    } catch {
+      // Already disconnected -- safe to ignore.
     }
-    const count = highBin - lowBin + 1;
-    return count > 0 ? sum / count : 0;
   }
 
-  /** Bass energy (60-200 Hz). */
+  /** The underlying AnalyserNode (useful for chaining). */
+  get node(): AnalyserNode {
+    return this.analyser;
+  }
+
+  /** Number of frequency bins (fftSize / 2). */
+  get binCount(): number {
+    return this.analyser.frequencyBinCount;
+  }
+
+  /** Sample rate of the owning AudioContext. */
+  get sampleRate(): number {
+    return this.ctx.sampleRate;
+  }
+
+  /**
+   * Return the latest frequency-domain data (in dB).
+   * The returned array is reused between calls -- copy if you need to keep it.
+   */
+  getFrequencyData(): Float32Array {
+    this.analyser.getFloatFrequencyData(this.freqData as Float32Array<ArrayBuffer>);
+    return this.freqData;
+  }
+
+  /**
+   * Return the latest time-domain waveform data.
+   * The returned array is reused between calls -- copy if you need to keep it.
+   */
+  getTimeDomainData(): Float32Array {
+    this.analyser.getFloatTimeDomainData(this.timeData as Float32Array<ArrayBuffer>);
+    return this.timeData;
+  }
+
+  // ── Band energy helpers ───────────────────────────────────────────────
+
+  /**
+   * Compute the linear energy in a frequency band by converting dB values
+   * back to linear, squaring, and summing. Returns 0 when the band is empty
+   * or the analyser has been disposed.
+   */
+  private bandEnergy(lowHz: number, highHz: number): number {
+    if (this.disposed) return 0;
+
+    const nyquist = this.sampleRate / 2;
+    const binWidth = nyquist / this.binCount;
+    const loIdx = Math.max(0, Math.floor(lowHz / binWidth));
+    const hiIdx = Math.min(this.binCount - 1, Math.floor(highHz / binWidth));
+
+    if (loIdx > hiIdx) return 0;
+
+    // Make sure we have fresh data.
+    this.analyser.getFloatFrequencyData(this.freqData as Float32Array<ArrayBuffer>);
+
+    let sum = 0;
+    for (let i = loIdx; i <= hiIdx; i++) {
+      // freqData is in dB; convert to linear power.
+      const linear = Math.pow(10, this.freqData[i] / 20);
+      sum += linear * linear;
+    }
+
+    return sum;
+  }
+
+  /** Energy in the bass band (60 -- 200 Hz). */
   getBassEnergy(): number {
     return this.bandEnergy(60, 200);
   }
 
-  /** Mid energy (200-2000 Hz). */
+  /** Energy in the mid band (200 -- 2000 Hz). */
   getMidEnergy(): number {
     return this.bandEnergy(200, 2000);
   }
 
-  /** High energy (2000-8000 Hz). */
+  /** Energy in the high band (2000 -- 8000 Hz). */
   getHighEnergy(): number {
     return this.bandEnergy(2000, 8000);
   }
 
-  /** Total energy across audible range. */
+  /** Total energy across audible spectrum (20 -- 20000 Hz). */
   getTotalEnergy(): number {
     return this.bandEnergy(20, 20000);
   }
 
-  /** Access the underlying AnalyserNode. */
-  getNode(): AnalyserNode {
-    return this.analyser;
-  }
-
+  /** Tear down the analyser and release resources. */
   dispose(): void {
-    this.analyser.disconnect();
+    if (this.disposed) return;
+    this.disposed = true;
+    this.disconnect();
   }
 }

@@ -1,42 +1,49 @@
-import type { Genre } from '../audio/types.js';
-import type { SpriteData } from './SpriteData.js';
+import type { SpriteData } from './SpriteData';
 
-export interface GenrePalette {
+// ---------------------------------------------------------------------------
+// Genre color profiles
+// ---------------------------------------------------------------------------
+
+export interface GenreColorProfile {
   primary: string;
   secondary: string;
   accent: string;
 }
 
-export const genreColors: Record<Genre, GenrePalette> = {
+export const genreColors: Record<string, GenreColorProfile> = {
   jazz: { primary: '#D4A574', secondary: '#8B6914', accent: '#FFD700' },
   pop: { primary: '#FF69B4', secondary: '#FF1493', accent: '#FFB6C1' },
-  rock: { primary: '#B22222', secondary: '#8B0000', accent: '#FF4500' },
-  reggae: { primary: '#228B22', secondary: '#FFD700', accent: '#FF4500' },
-  electronic: { primary: '#00BFFF', secondary: '#7B68EE', accent: '#00FF7F' },
-  classical: { primary: '#DEB887', secondary: '#D2B48C', accent: '#FAEBD7' },
+  rock: { primary: '#DC143C', secondary: '#8B0000', accent: '#FF4500' },
+  reggae: { primary: '#228B22', secondary: '#006400', accent: '#FFD700' },
+  electronic: { primary: '#9B59B6', secondary: '#8E44AD', accent: '#00FFFF' },
+  classical: { primary: '#4169E1', secondary: '#191970', accent: '#87CEEB' },
 };
 
-/** Convert hex (#RRGGBB) to {r, g, b} 0-255. */
-export function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace('#', '');
-  return {
-    r: parseInt(clean.substring(0, 2), 16),
-    g: parseInt(clean.substring(2, 4), 16),
-    b: parseInt(clean.substring(4, 6), 16),
-  };
+// ---------------------------------------------------------------------------
+// Color conversion helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Parse a '#RRGGBB' hex string into [r, g, b] (0-255).
+ */
+export function hexToRgb(hex: string): [number, number, number] {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return [r, g, b];
 }
 
-/** Convert RGB (0-255) to HSL (h: 0-360, s: 0-1, l: 0-1). */
-export function rgbToHsl(
-  r: number,
-  g: number,
-  b: number,
-): { h: number; s: number; l: number } {
-  r /= 255;
-  g /= 255;
-  b /= 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
+/**
+ * Convert RGB (0-255) to HSL.
+ * Returns [h (0-360), s (0-1), l (0-1)].
+ */
+export function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
   const l = (max + min) / 2;
   let h = 0;
   let s = 0;
@@ -44,60 +51,69 @@ export function rgbToHsl(
   if (max !== min) {
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r:
-        h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-        break;
-      case g:
-        h = ((b - r) / d + 2) / 6;
-        break;
-      case b:
-        h = ((r - g) / d + 4) / 6;
-        break;
+
+    if (max === rn) {
+      h = ((gn - bn) / d + (gn < bn ? 6 : 0)) * 60;
+    } else if (max === gn) {
+      h = ((bn - rn) / d + 2) * 60;
+    } else {
+      h = ((rn - gn) / d + 4) * 60;
     }
   }
 
-  return { h: h * 360, s, l };
+  return [h, s, l];
 }
 
-/** Convert HSL (h: 0-360, s: 0-1, l: 0-1) to hex string. */
-export function hslToHex(h: number, s: number, l: number): string {
-  h = ((h % 360) + 360) % 360;
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  let r = 0,
-    g = 0,
-    b = 0;
+function hueToRgbChannel(p: number, q: number, t: number): number {
+  let tc = t;
+  if (tc < 0) tc += 1;
+  if (tc > 1) tc -= 1;
+  if (tc < 1 / 6) return p + (q - p) * 6 * tc;
+  if (tc < 1 / 2) return q;
+  if (tc < 2 / 3) return p + (q - p) * (2 / 3 - tc) * 6;
+  return p;
+}
 
-  if (h < 60) {
-    r = c; g = x; b = 0;
-  } else if (h < 120) {
-    r = x; g = c; b = 0;
-  } else if (h < 180) {
-    r = 0; g = c; b = x;
-  } else if (h < 240) {
-    r = 0; g = x; b = c;
-  } else if (h < 300) {
-    r = x; g = 0; b = c;
+/**
+ * Convert HSL to a '#RRGGBB' hex string.
+ * h: 0-360, s: 0-1, l: 0-1.
+ */
+export function hslToHex(h: number, s: number, l: number): string {
+  let r: number;
+  let g: number;
+  let b: number;
+
+  if (s === 0) {
+    r = g = b = l;
   } else {
-    r = c; g = 0; b = x;
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hn = h / 360;
+    r = hueToRgbChannel(p, q, hn + 1 / 3);
+    g = hueToRgbChannel(p, q, hn);
+    b = hueToRgbChannel(p, q, hn - 1 / 3);
   }
 
   const toHex = (v: number) => {
-    const val = Math.round((v + m) * 255);
-    return Math.max(0, Math.min(255, val)).toString(16).padStart(2, '0');
+    const clamped = Math.round(Math.min(1, Math.max(0, v)) * 255);
+    return clamped.toString(16).padStart(2, '0');
   };
 
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
+// ---------------------------------------------------------------------------
+// Colorize
+// ---------------------------------------------------------------------------
+
 /**
- * Colorize a sprite by shifting hue and adjusting saturation,
- * while preserving the original luminance.
- * @param sprite - Original SpriteData
- * @param hue - Target hue (0-360)
- * @param saturation - Saturation multiplier (0-1)
+ * Re-colorize a sprite by shifting its hue and adjusting saturation.
+ * Preserves the original lightness so shading stays intact.
+ *
+ * @param sprite  - Source SpriteData
+ * @param hue     - Target hue in degrees (0-360)
+ * @param saturation - Saturation multiplier (0-1). 1 = fully saturated.
+ * @returns A new SpriteData with adjusted colors.
  */
 export function colorizeSprite(
   sprite: SpriteData,
@@ -106,10 +122,10 @@ export function colorizeSprite(
 ): SpriteData {
   return sprite.map((row) =>
     row.map((pixel) => {
-      if (!pixel || pixel === '') return pixel;
-      const rgb = hexToRgb(pixel);
-      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-      return hslToHex(hue, hsl.s * saturation, hsl.l);
+      if (pixel === '') return '';
+      const [r, g, b] = hexToRgb(pixel);
+      const [, , l] = rgbToHsl(r, g, b);
+      return hslToHex(hue, saturation, l);
     }),
   );
 }

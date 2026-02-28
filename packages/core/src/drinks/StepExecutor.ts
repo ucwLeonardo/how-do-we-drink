@@ -1,105 +1,93 @@
-import type { RecipeStep, GlassType } from './DrinkRecipe.js';
+import type { RecipeStep } from './DrinkRecipe';
 
-/**
- * Callbacks interface for dispatching recipe step visuals.
- * The GameController implements these to wire steps to rendering.
- */
 export interface StepCallbacks {
-  onSetGlass(glass: GlassType): void;
-  onAddIce(): void;
-  onPourSpirit(bottle: string, amount: number): void;
-  onPourMixer(mixer: string, amount: number): void;
-  onPourLiqueur(bottle: string, amount: number): void;
-  onMuddle(tool: string): void;
-  onStir(tool: string): void;
-  onShake(tool: string): void;
-  onStrain(): void;
-  onGarnish(garnish: string): void;
-  onAddSugar(amount: number): void;
-  onGrindCoffee(): void;
-  onTamp(pressure: number): void;
-  onBrewEspresso(time: number, yieldMl: number): void;
-  onSteamMilk(temp: number): void;
-  onPourWater(amount: number, pattern: string): void;
-  onBloom(waterAmount: number): void;
-  onLatteArt(pattern: string): void;
+  onPour: (color: string, ingredient: string) => void;
+  onMuddle: () => void;
+  onStir: () => void;
+  onShake: () => void;
+  onStrain: () => void;
+  onAddIce: () => void;
+  onGarnish: (type: string) => void;
+  onGrind: () => void;
+  onTamp: () => void;
+  onExtract: (color: string) => void;
+  onBloom: (color: string) => void;
+  onPourOver: (color: string) => void;
+  onSteamMilk: () => void;
+  onPourMilk: (color: string) => void;
+  onAddSugar: () => void;
+  onSqueeze: (ingredient: string) => void;
+  onFill: (color: string, ingredient: string) => void;
+  onLayer: (color: string, ingredient: string) => void;
+  onStepComplete: () => void;
 }
 
 /**
- * Dispatch a recipe step to the appropriate callback.
+ * Dispatches a recipe step to the appropriate callback.
+ * All callbacks are optional -- missing handlers are silently ignored
+ * so partial implementations are supported.
  */
-export function executeStep(step: RecipeStep, callbacks: StepCallbacks): void {
-  const p = step.params ?? {};
-
+export function executeStep(
+  step: RecipeStep,
+  callbacks: Partial<StepCallbacks>,
+): void {
   switch (step.type) {
-    case 'set-glass':
-      callbacks.onSetGlass((p['glass'] as GlassType) ?? 'rocks');
-      break;
-    case 'add-ice':
-      callbacks.onAddIce();
-      break;
-    case 'pour-spirit':
-      callbacks.onPourSpirit(
-        (p['bottle'] as string) ?? 'whiskey',
-        (p['amount'] as number) ?? 45,
-      );
-      break;
-    case 'pour-mixer':
-      callbacks.onPourMixer(
-        (p['mixer'] as string) ?? 'soda',
-        (p['amount'] as number) ?? 30,
-      );
-      break;
-    case 'pour-liqueur':
-      callbacks.onPourLiqueur(
-        (p['bottle'] as string) ?? 'liqueur',
-        (p['amount'] as number) ?? 30,
-      );
+    case 'pour':
+      callbacks.onPour?.(step.liquidColor ?? '#FFFFFF', step.ingredient ?? 'liquid');
       break;
     case 'muddle':
-      callbacks.onMuddle((p['tool'] as string) ?? 'muddler');
+      callbacks.onMuddle?.();
       break;
     case 'stir':
-      callbacks.onStir((p['tool'] as string) ?? 'bar-spoon');
+      callbacks.onStir?.();
       break;
     case 'shake':
-      callbacks.onShake((p['tool'] as string) ?? 'shaker');
+      callbacks.onShake?.();
       break;
     case 'strain':
-      callbacks.onStrain();
+      callbacks.onStrain?.();
+      break;
+    case 'add-ice':
+      callbacks.onAddIce?.();
       break;
     case 'garnish':
-      callbacks.onGarnish((p['garnish'] as string) ?? 'lime-wheel');
+      callbacks.onGarnish?.(step.ingredient ?? 'garnish');
       break;
-    case 'add-sugar':
-      callbacks.onAddSugar((p['amount'] as number) ?? 1);
-      break;
-    case 'grind-coffee':
-      callbacks.onGrindCoffee();
+    case 'grind':
+      callbacks.onGrind?.();
       break;
     case 'tamp':
-      callbacks.onTamp((p['pressure'] as number) ?? 30);
+      callbacks.onTamp?.();
       break;
-    case 'brew-espresso':
-      callbacks.onBrewEspresso(
-        (p['time'] as number) ?? 28,
-        (p['yield'] as number) ?? 36,
-      );
-      break;
-    case 'steam-milk':
-      callbacks.onSteamMilk((p['temp'] as number) ?? 65);
-      break;
-    case 'pour-water':
-      callbacks.onPourWater(
-        (p['waterAmount'] as number) ?? 100,
-        (p['pattern'] as string) ?? 'center',
-      );
+    case 'extract':
+      callbacks.onExtract?.(step.liquidColor ?? '#3C1503');
       break;
     case 'bloom':
-      callbacks.onBloom((p['waterAmount'] as number) ?? 40);
+      callbacks.onBloom?.(step.liquidColor ?? '#8B6914');
       break;
-    case 'latte-art':
-      callbacks.onLatteArt((p['pattern'] as string) ?? 'heart');
+    case 'pour-over':
+      callbacks.onPourOver?.(step.liquidColor ?? '#6F4E37');
+      break;
+    case 'steam-milk':
+      callbacks.onSteamMilk?.();
+      break;
+    case 'pour-milk':
+      callbacks.onPourMilk?.(step.liquidColor ?? '#FFF8E7');
+      break;
+    case 'add-sugar':
+      callbacks.onAddSugar?.();
+      break;
+    case 'squeeze':
+      callbacks.onSqueeze?.(step.ingredient ?? 'citrus');
+      break;
+    case 'fill':
+      callbacks.onFill?.(step.liquidColor ?? '#FFFFFF', step.ingredient ?? 'liquid');
+      break;
+    case 'layer':
+      callbacks.onLayer?.(step.liquidColor ?? '#FFFFFF', step.ingredient ?? 'liquid');
+      break;
+    default:
+      // Unknown step type -- no-op
       break;
   }
 }

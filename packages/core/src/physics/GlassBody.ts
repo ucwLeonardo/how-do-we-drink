@@ -1,53 +1,75 @@
 import Matter from 'matter-js';
 
+export interface InnerBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /**
- * Physics representation of a glass as 3 static rectangle walls
- * (left, right, bottom) forming a U-shape container.
+ * A composite of three static rectangular walls forming a glass container:
+ * left wall, right wall, and bottom wall.
  */
 export class GlassBody {
   private leftWall: Matter.Body;
   private rightWall: Matter.Body;
   private bottomWall: Matter.Body;
   private composite: Matter.Composite;
-  private innerWidth: number;
-  private innerHeight: number;
 
+  private innerW: number;
+  private innerH: number;
+  private wallT: number;
+  private cx: number;
+  private cy: number;
+
+  /**
+   * @param x - Center X position of the glass.
+   * @param y - Center Y position of the glass.
+   * @param innerWidth - Interior width between the left and right walls.
+   * @param innerHeight - Interior height from the bottom wall to the top opening.
+   * @param wallThickness - Thickness of each wall segment (default 3).
+   */
   constructor(
     x: number,
     y: number,
-    width: number,
-    height: number,
+    innerWidth: number,
+    innerHeight: number,
     wallThickness = 3,
   ) {
-    this.innerWidth = width - wallThickness * 2;
-    this.innerHeight = height - wallThickness;
+    this.cx = x;
+    this.cy = y;
+    this.innerW = innerWidth;
+    this.innerH = innerHeight;
+    this.wallT = wallThickness;
 
-    const halfW = width / 2;
-    const halfH = height / 2;
+    const halfW = innerWidth / 2;
+    const halfH = innerHeight / 2;
+    const halfT = wallThickness / 2;
 
-    // Left wall
+    // Left wall: centered vertically, offset left by half inner width + half thickness
     this.leftWall = Matter.Bodies.rectangle(
-      x - halfW + wallThickness / 2,
+      x - halfW - halfT,
       y,
       wallThickness,
-      height,
+      innerHeight + wallThickness,
       { isStatic: true, label: 'glass-left' },
     );
 
-    // Right wall
+    // Right wall: centered vertically, offset right
     this.rightWall = Matter.Bodies.rectangle(
-      x + halfW - wallThickness / 2,
+      x + halfW + halfT,
       y,
       wallThickness,
-      height,
+      innerHeight + wallThickness,
       { isStatic: true, label: 'glass-right' },
     );
 
-    // Bottom wall
+    // Bottom wall: at the bottom, spanning the full width including walls
     this.bottomWall = Matter.Bodies.rectangle(
       x,
-      y + halfH - wallThickness / 2,
-      width,
+      y + halfH + halfT,
+      innerWidth + wallThickness * 2,
       wallThickness,
       { isStatic: true, label: 'glass-bottom' },
     );
@@ -60,43 +82,49 @@ export class GlassBody {
     ]);
   }
 
-  /** Move the entire glass to a new position. */
+  /**
+   * Reposition the entire glass to a new center point.
+   */
   setPosition(x: number, y: number): void {
-    const currentPos = this.getPosition();
-    const dx = x - currentPos.x;
-    const dy = y - currentPos.y;
+    const dx = x - this.cx;
+    const dy = y - this.cy;
+    this.cx = x;
+    this.cy = y;
 
     Matter.Body.translate(this.leftWall, { x: dx, y: dy });
     Matter.Body.translate(this.rightWall, { x: dx, y: dy });
     Matter.Body.translate(this.bottomWall, { x: dx, y: dy });
   }
 
-  /** Get the center position of the glass. */
-  getPosition(): { x: number; y: number } {
+  /**
+   * Get the inner bounding rectangle of the glass (the area where liquid sits).
+   */
+  getInnerBounds(): InnerBounds {
     return {
-      x: this.bottomWall.position.x,
-      y:
-        (this.leftWall.position.y + this.bottomWall.position.y) / 2,
+      x: this.cx - this.innerW / 2,
+      y: this.cy - this.innerH / 2,
+      width: this.innerW,
+      height: this.innerH,
     };
   }
 
-  /** Get the inner bounds where liquid can exist. */
-  getInnerBounds(): { x: number; y: number; width: number; height: number } {
-    const leftEdge = this.leftWall.position.x + this.leftWall.bounds.max.x - this.leftWall.bounds.min.x;
-    const topEdge = this.leftWall.bounds.min.y;
-    return {
-      x: leftEdge,
-      y: topEdge,
-      width: this.innerWidth,
-      height: this.innerHeight,
-    };
+  /**
+   * Return all Matter.js bodies that make up this glass.
+   */
+  getBodies(): Matter.Body[] {
+    return [this.leftWall, this.rightWall, this.bottomWall];
   }
 
-  /** Get the Matter.js composite for adding to the world. */
+  /**
+   * Return the composite containing all wall bodies. Add this to the world.
+   */
   getComposite(): Matter.Composite {
     return this.composite;
   }
 
+  /**
+   * Remove and clean up all bodies.
+   */
   dispose(): void {
     Matter.Composite.clear(this.composite, false);
   }

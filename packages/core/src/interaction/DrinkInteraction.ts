@@ -1,119 +1,191 @@
-import { EventEmitter } from 'eventemitter3';
-import type { DragManager } from './DragManager.js';
+import EventEmitter from 'eventemitter3';
+import type { DragManager, DragEvent } from './DragManager';
 
-export interface DrinkInteractionEvents {
-  'tilt-start': () => void;
-  'tilt-drink': (angle: number, dx: number) => void;
-  'tilt-end': () => void;
-  'auto-empty': () => void;
-  'snap-back': () => void;
+export interface DrinkInteractionConfig {
+  /** Vertical distance (px) the glass must be dragged upward to trigger "drink". */
+  tiltThreshold: number;
+  /** Time in ms before auto-emptying after tilt. */
+  autoEmptyDelay: number;
+  /** Duration in ms for the snap-back animation. */
+  snapBackDuration: number;
+  /** Base Y position for the glass. */
+  glassBaseY: number;
 }
 
-const TILT_THRESHOLD = 50; // px of horizontal drag to trigger tilt
+const DEFAULT_CONFIG: DrinkInteractionConfig = {
+  tiltThreshold: 50,
+  autoEmptyDelay: 2000,
+  snapBackDuration: 300,
+  glassBaseY: 380,
+};
+
+interface DrinkInteractionEvents {
+  'tilt-start': [];
+  'tilt-drink': [{ progress: number }];
+  'tilt-end': [];
+  'auto-empty': [];
+  'snap-back': [];
+  'glass-move': [{ x: number; y: number }];
+}
 
 /**
- * Manages drink glass interaction: dragging to tilt, auto-empty on extreme tilt,
- * and snap-back animation when released.
+ * DrinkInteraction manages the "tilt to drink" gesture:
+ * - Drag the glass upward past a threshold to start drinking
+ * - Hold to empty the glass over time
+ * - Release to snap back to the base position
  */
 export class DrinkInteraction extends EventEmitter<DrinkInteractionEvents> {
+  private config: DrinkInteractionConfig;
+  private _isTilting = false;
+  private _drinkProgress = 0; // 0-1, how much has been drunk
+  private _autoEmptyTimer: ReturnType<typeof setTimeout> | null = null;
+  private _glassX = 0;
+  private _glassY: number;
+  private _isSnappingBack = false;
+  private _snapBackStart = 0;
+  private _snapBackFromY = 0;
   private dragManager: DragManager | null = null;
-  private tilting = false;
-  private tiltDx = 0;
-  private tiltOriginX = 0;
-  private snappingBack = false;
-  private snapProgress = 0;
-  private currentTiltAngle = 0;
 
-  /** Attach to a DragManager to receive input events. */
-  attach(dragManager: DragManager): void {
-    this.detach();
-    this.dragManager = dragManager;
-
-    dragManager.on('drag-start', this.onDragStart);
-    dragManager.on('drag-move', this.onDragMove);
-    dragManager.on('drag-end', this.onDragEnd);
+  constructor(config: Partial<DrinkInteractionConfig> = {}) {
+    super();
+    this.config = { ...DEFAULT_CONFIG, ...config };
+    this._glassY = this.config.glassBaseY;
   }
-
-  detach(): void {
-    if (this.dragManager) {
-      this.dragManager.off('drag-start', this.onDragStart);
-      this.dragManager.off('drag-move', this.onDragMove);
-      this.dragManager.off('drag-end', this.onDragEnd);
-      this.dragManager = null;
-    }
-  }
-
-  private onDragStart = (x: number, _y: number): void => {
-    this.tiltOriginX = x;
-    this.tiltDx = 0;
-    this.snappingBack = false;
-  };
-
-  private onDragMove = (x: number, _y: number, dx: number, _dy: number): void => {
-    this.tiltDx = x - this.tiltOriginX;
-
-    if (!this.tilting && Math.abs(this.tiltDx) > TILT_THRESHOLD) {
-      this.tilting = true;
-      this.emit('tilt-start');
-    }
-
-    if (this.tilting) {
-      // Convert horizontal displacement to angle (-1 to 1 range, clamped)
-      const maxDx = 150;
-      const normalizedDx = Math.max(-1, Math.min(1, this.tiltDx / maxDx));
-      this.currentTiltAngle = normalizedDx * (Math.PI / 3); // max 60 degrees
-
-      this.emit('tilt-drink', this.currentTiltAngle, this.tiltDx);
-
-      // Auto-empty when tilted past ~50 degrees
-      if (Math.abs(normalizedDx) > 0.85) {
-        this.emit('auto-empty');
-      }
-    }
-  };
-
-  private onDragEnd = (_x: number, _y: number): void => {
-    if (this.tilting) {
-      this.tilting = false;
-      this.snappingBack = true;
-      this.snapProgress = 0;
-      this.emit('tilt-end');
-    }
-  };
 
   /**
-   * Update snap-back animation. dt in seconds.
-   * Returns current tilt angle (0 when fully snapped back).
+   * Attach to a DragManager to listen for gestures.
    */
-  update(dt: number): number {
-    if (this.snappingBack) {
-      this.snapProgress += dt * 4; // snap back over ~0.25s
-      if (this.snapProgress >= 1) {
-        this.snappingBack = false;
-        this.currentTiltAngle = 0;
-        this.emit('snap-back');
-      } else {
-        // Ease-out cubic
-        const t = 1 - Math.pow(1 - this.snapProgress, 3);
-        this.currentTiltAngle = this.currentTiltAngle * (1 - t);
+  attach(dragManager: DragManager): void {
+    this.dragManager = dragManager;
+    dragManager.on('drag-move', this.onDragMove, this);
+    dragManager.on('drag-end', this.onDragEnd, this);
+  }
+
+  /**
+   * Detach from the DragManager.
+   */
+  detach(): void {
+    if (this.dragManager) {
+      this.dragManager.off('drag-move', this.onDragMove, this);
+      this.dragManager.off('drag-end', this.onDragEnd, this);
+      this.dragManager = null;
+    }
+    this.clearAutoEmptyTimer();
+  }
+
+  private onDragMove(event: DragEvent): void {
+    const upwardDistance = event.startY - event.y;
+
+    this._glassX = event.x;
+    this._glassY = event.y;
+    this.emit('glass-move', { x: event.x, y: event.y });
+
+    if (upwardDistance > this.config.tiltThreshold) {
+      if (!this._isTilting) {
+        this._isTilting = true;
+        this.emit('tilt-start');
+        this.startAutoEmpty();
       }
+
+      // Progress increases the farther past the threshold we drag
+      const extraDistance = upwardDistance - this.config.tiltThreshold;
+      const progress = Math.min(1, extraDistance / 100);
+      this._drinkProgress = progress;
+      this.emit('tilt-drink', { progress });
+    } else if (this._isTilting) {
+      this._isTilting = false;
+      this.clearAutoEmptyTimer();
+      this.emit('tilt-end');
+    }
+  }
+
+  private onDragEnd(_event: DragEvent): void {
+    if (this._isTilting) {
+      this._isTilting = false;
+      this.clearAutoEmptyTimer();
+      this.emit('tilt-end');
+    }
+    this.startSnapBack();
+  }
+
+  private startAutoEmpty(): void {
+    this.clearAutoEmptyTimer();
+    this._autoEmptyTimer = setTimeout(() => {
+      this.emit('auto-empty');
+    }, this.config.autoEmptyDelay);
+  }
+
+  private clearAutoEmptyTimer(): void {
+    if (this._autoEmptyTimer !== null) {
+      clearTimeout(this._autoEmptyTimer);
+      this._autoEmptyTimer = null;
+    }
+  }
+
+  private startSnapBack(): void {
+    this._isSnappingBack = true;
+    this._snapBackStart = performance.now();
+    this._snapBackFromY = this._glassY;
+    this.emit('snap-back');
+  }
+
+  /**
+   * Update snap-back animation. Call once per frame.
+   * @param _dt - Delta time in seconds (unused; uses wall clock for snap)
+   * @returns Current glass Y position after snap-back
+   */
+  update(_dt: number): number {
+    if (!this._isSnappingBack) return this._glassY;
+
+    const elapsed = performance.now() - this._snapBackStart;
+    const t = Math.min(1, elapsed / this.config.snapBackDuration);
+
+    // Ease-out cubic
+    const eased = 1 - Math.pow(1 - t, 3);
+    this._glassY = this._snapBackFromY + (this.config.glassBaseY - this._snapBackFromY) * eased;
+
+    if (t >= 1) {
+      this._isSnappingBack = false;
+      this._glassY = this.config.glassBaseY;
     }
 
-    return this.currentTiltAngle;
+    return this._glassY;
   }
 
-  isTilting(): boolean {
-    return this.tilting;
+  get isTilting(): boolean {
+    return this._isTilting;
   }
 
-  isSnappingBack(): boolean {
-    return this.snappingBack;
+  get drinkProgress(): number {
+    return this._drinkProgress;
   }
 
-  getTiltAngle(): number {
-    return this.currentTiltAngle;
+  get glassX(): number {
+    return this._glassX;
   }
 
+  get glassY(): number {
+    return this._glassY;
+  }
+
+  get isSnappingBack(): boolean {
+    return this._isSnappingBack;
+  }
+
+  /**
+   * Reset to default state.
+   */
+  reset(): void {
+    this._isTilting = false;
+    this._drinkProgress = 0;
+    this._isSnappingBack = false;
+    this._glassY = this.config.glassBaseY;
+    this.clearAutoEmptyTimer();
+  }
+
+  /**
+   * Dispose all resources.
+   */
   dispose(): void {
     this.detach();
     this.removeAllListeners();

@@ -1,51 +1,50 @@
-/** Fixed physics timestep in ms (~60fps). */
+/** Fixed physics timestep: 60 updates per second. */
 export const PHYSICS_STEP = 1000 / 60;
 
-/** Maximum liquid particle count. */
+/** Maximum number of liquid/effect particles in the scene. */
 export const MAX_PARTICLES = 200;
 
-/** Beat detection threshold multiplier. */
+/** Beat detection threshold (spectral flux). */
 export const BEAT_THRESHOLD = 1.5;
 
-/** Scene dimensions in pixels. */
+/** Logical scene width in pixels. */
 export const SCENE_WIDTH = 400;
+
+/** Logical scene height in pixels. */
 export const SCENE_HEIGHT = 500;
 
-/** Bar surface height in pixels. */
+/** Height of the bar table visual at the bottom. */
 export const TABLE_HEIGHT = 60;
 
-/** Default Y position for glass base (above table). */
+/** Y position for the glass base (bottom of glass sits here). */
 export const GLASS_Y_BASE = 380;
 
-/** Maximum dt allowed per frame (seconds). Prevents spiral of death. */
+/** Maximum delta time per frame (in seconds). Prevents spiral of death. */
 export const MAX_DELTA_TIME = 0.1;
 
-/** Default glass scale factor for sprite rendering. */
-export const GLASS_SCALE = 3;
+/** Gravity constant for particle physics (pixels/s^2). */
+export const GRAVITY = 980;
 
-/** Default tool scale factor for sprite rendering. */
-export const TOOL_SCALE = 2;
+/** Default liquid fill speed (units per second). */
+export const FILL_SPEED = 0.15;
 
-/** Particles to pour per frame during pour steps. */
-export const POUR_RATE = 3;
+/** Spill detection: liquid level threshold that triggers overflow. */
+export const SPILL_THRESHOLD = 0.98;
 
-/** Minimum BPM for valid beat tracking. */
-export const MIN_BPM = 40;
+/** Minimum BPM for tempo detection fallback. */
+export const MIN_BPM = 60;
 
-/** Maximum BPM for valid beat tracking. */
-export const MAX_BPM = 220;
+/** Maximum BPM for tempo detection fallback. */
+export const MAX_BPM = 200;
 
-/** Number of beat intervals to track for BPM calculation. */
-export const BPM_HISTORY_SIZE = 12;
+/** Number of audio FFT bins. */
+export const FFT_SIZE = 256;
 
-/** Bass frequency range in Hz. */
-export const BASS_FREQ_LOW = 60;
-export const BASS_FREQ_HIGH = 200;
+/** Background scene transition duration (seconds). */
+export const SCENE_TRANSITION_DURATION = 1.5;
 
-/** Mid frequency range in Hz. */
-export const MID_FREQ_LOW = 200;
-export const MID_FREQ_HIGH = 2000;
+/** Ice cube size in pixels. */
+export const ICE_CUBE_SIZE = 20;
 
-/** High frequency range in Hz. */
-export const HIGH_FREQ_LOW = 2000;
-export const HIGH_FREQ_HIGH = 8000;
+/** Maximum number of ice cubes per glass. */
+export const MAX_ICE_CUBES = 6;

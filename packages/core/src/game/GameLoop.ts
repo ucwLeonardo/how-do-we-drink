@@ -1,77 +1,103 @@
-import { MAX_DELTA_TIME } from './constants.js';
+import { MAX_DELTA_TIME } from './constants';
 
 export type UpdateCallback = (dt: number) => void;
 
 /**
- * RequestAnimationFrame-based game loop with dt capping.
+ * GameLoop manages a requestAnimationFrame loop with delta time capping.
+ * It calls the provided update function each frame with dt in seconds.
  */
 export class GameLoop {
-  private rafId: number | null = null;
-  private lastTime = 0;
-  private running = false;
-  private updateFn: UpdateCallback | null = null;
-  private fpsAccumulator = 0;
-  private fpsFrameCount = 0;
-  private currentFps = 0;
+  private _running = false;
+  private _rafId: number | null = null;
+  private _lastTime = 0;
+  private _updateFn: UpdateCallback;
+  private _frameCount = 0;
+  private _totalTime = 0;
 
-  /** Set the per-frame update callback. */
-  onUpdate(fn: UpdateCallback): void {
-    this.updateFn = fn;
+  constructor(updateFn: UpdateCallback) {
+    this._updateFn = updateFn;
   }
 
-  /** Start the game loop. */
+  /**
+   * Start the game loop.
+   */
   start(): void {
-    if (this.running) return;
-    this.running = true;
-    this.lastTime = performance.now();
+    if (this._running) return;
+    this._running = true;
+    this._lastTime = performance.now();
+    this._frameCount = 0;
+    this._totalTime = 0;
     this.tick();
   }
 
-  /** Stop the game loop. */
+  /**
+   * Stop the game loop.
+   */
   stop(): void {
-    this.running = false;
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
+    this._running = false;
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
     }
   }
 
+  /**
+   * Whether the loop is currently running.
+   */
+  get running(): boolean {
+    return this._running;
+  }
+
+  /**
+   * Total number of frames rendered since start.
+   */
+  get frameCount(): number {
+    return this._frameCount;
+  }
+
+  /**
+   * Average FPS since start.
+   */
+  get averageFPS(): number {
+    return this._totalTime > 0 ? this._frameCount / this._totalTime : 0;
+  }
+
   private tick = (): void => {
-    if (!this.running) return;
+    if (!this._running) return;
 
     const now = performance.now();
-    let dt = (now - this.lastTime) / 1000; // to seconds
-    this.lastTime = now;
+    let dt = (now - this._lastTime) / 1000; // Convert to seconds
+    this._lastTime = now;
 
-    // Cap delta time to prevent spiral of death
+    // Cap delta time to prevent physics explosions after tab switch etc.
     if (dt > MAX_DELTA_TIME) {
       dt = MAX_DELTA_TIME;
     }
 
-    // FPS tracking
-    this.fpsAccumulator += dt;
-    this.fpsFrameCount++;
-    if (this.fpsAccumulator >= 1) {
-      this.currentFps = this.fpsFrameCount;
-      this.fpsFrameCount = 0;
-      this.fpsAccumulator -= 1;
+    // Avoid negative or zero dt (can happen with performance.now quirks)
+    if (dt <= 0) {
+      dt = 1 / 60;
     }
 
-    this.updateFn?.(dt);
+    this._frameCount++;
+    this._totalTime += dt;
 
-    this.rafId = requestAnimationFrame(this.tick);
+    this._updateFn(dt);
+
+    this._rafId = requestAnimationFrame(this.tick);
   };
 
-  getFps(): number {
-    return this.currentFps;
+  /**
+   * Replace the update function (e.g. for hot reload).
+   */
+  setUpdateFn(fn: UpdateCallback): void {
+    this._updateFn = fn;
   }
 
-  isRunning(): boolean {
-    return this.running;
-  }
-
+  /**
+   * Dispose the loop.
+   */
   dispose(): void {
     this.stop();
-    this.updateFn = null;
   }
 }

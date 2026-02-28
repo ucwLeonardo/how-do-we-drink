@@ -1,9 +1,9 @@
-export { SceneManager } from './SceneManager.js';
-export type { LayerName } from './SceneManager.js';
-export { TableScene } from './TableScene.js';
-export { DrinkScene } from './DrinkScene.js';
-export { MetaballRenderer } from './MetaballRenderer.js';
-export { ToolScene } from './ToolScene.js';
-export { EffectsScene } from './EffectsScene.js';
-export { BeatEffects } from './BeatEffects.js';
-export { UILayer } from './UILayer.js';
+export { SceneManager } from './SceneManager';
+export type { LayerName } from './SceneManager';
+export { TableScene } from './TableScene';
+export { DrinkScene } from './DrinkScene';
+export { MetaballRenderer } from './MetaballRenderer';
+export { ToolScene } from './ToolScene';
+export { EffectsScene } from './EffectsScene';
+export { BeatEffects } from './BeatEffects';
+export { UILayer } from './UILayer';

@@ -1,3 +1,3 @@
-export type { PlatformBridge } from './PlatformBridge.js';
-export { ElectronBridge } from './ElectronBridge.js';
-export { VSCodeBridge } from './VSCodeBridge.js';
+export type { PlatformBridge } from './PlatformBridge';
+export { ElectronBridge } from './ElectronBridge';
+export { VSCodeBridge } from './VSCodeBridge';

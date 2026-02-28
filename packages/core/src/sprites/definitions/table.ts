@@ -1,62 +1,77 @@
-import type { SpriteData } from '../SpriteData.js';
+import type { SpriteData } from '../SpriteData';
 
-// Dark wood colors
-const W1 = '#3E2723'; // darkest
-const W2 = '#5D4037'; // dark
-const W3 = '#6D4C41'; // medium
-const W4 = '#795548'; // light
+const __ = ''; // transparent
+
+// ---------------------------------------------------------------------------
+// BAR_SURFACE - Dark wood bar surface, fixed 8px tall, variable width
+// ---------------------------------------------------------------------------
 
 /**
- * Generate a bar surface sprite of given width, 8px tall.
- * Creates a dark wood plank pattern with grain lines.
+ * Generate a bar surface sprite of the given width (8px tall).
+ * Creates a dark wood texture with subtle grain variation.
  */
 export function BAR_SURFACE(width: number): SpriteData {
-  const s: SpriteData = [];
+  const W1 = '#5C3A1E'; // wood highlight
+  const W2 = '#4A2E18'; // wood body
+  const W3 = '#3A2210'; // wood shadow
+  const W4 = '#2A1808'; // wood deep shadow
+  const ED = '#1E1206'; // edge
 
-  // Top edge / highlight (row 0)
-  const topRow: string[] = [];
-  for (let x = 0; x < width; x++) topRow.push(W4);
-  s.push(topRow);
+  const rows: SpriteData = [];
 
-  // Edge bevel (row 1)
-  const bevelRow: string[] = [];
-  for (let x = 0; x < width; x++) bevelRow.push(W3);
-  s.push(bevelRow);
+  // Row 0: top edge highlight
+  const topEdge: string[] = [];
+  for (let x = 0; x < width; x++) {
+    topEdge.push(W1);
+  }
+  rows.push(topEdge);
 
-  // Wood planks with grain (rows 2-6)
-  for (let y = 0; y < 5; y++) {
+  // Rows 1-5: wood body with grain
+  for (let y = 1; y <= 5; y++) {
     const row: string[] = [];
     for (let x = 0; x < width; x++) {
-      // Plank seams every ~40px
-      if (x % 40 === 0) {
+      // Create subtle grain pattern
+      const grain = ((x + y * 3) % 7);
+      if (grain === 0) {
         row.push(W1);
-      } else if ((x + y * 7) % 11 === 0) {
-        // Grain pattern
-        row.push(W3);
-      } else {
+      } else if (grain < 3) {
         row.push(W2);
+      } else {
+        row.push(W3);
       }
     }
-    s.push(row);
+    rows.push(row);
   }
 
-  // Bottom shadow (row 7)
-  const bottomRow: string[] = [];
-  for (let x = 0; x < width; x++) bottomRow.push(W1);
-  s.push(bottomRow);
+  // Row 6: shadow line
+  const shadowLine: string[] = [];
+  for (let x = 0; x < width; x++) {
+    shadowLine.push(W4);
+  }
+  rows.push(shadowLine);
 
-  return s;
+  // Row 7: bottom edge
+  const bottomEdge: string[] = [];
+  for (let x = 0; x < width; x++) {
+    bottomEdge.push(ED);
+  }
+  rows.push(bottomEdge);
+
+  return rows;
 }
 
-// Coaster colors
-const C1 = '#4E342E';
-const C2 = '#6D4C41';
-const C3 = '#795548';
-
-/** Cork coaster - 16x4 */
-export const COASTER: SpriteData = [
-  [C3, C2, C2, C2, C2, C2, C2, C2, C2, C2, C2, C2, C2, C2, C2, C3],
-  [C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C2, C1],
-  [C2, C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C2, C3, C1],
-  [C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1, C1],
-];
+// ---------------------------------------------------------------------------
+// COASTER  16x4 - Round-ish coaster (top-down, flat)
+// ---------------------------------------------------------------------------
+export const COASTER: SpriteData = (() => {
+  const C1 = '#8B7355'; // cork highlight
+  const C2 = '#6B5340'; // cork body
+  const C3 = '#5C4530'; // cork shadow
+  const C4 = '#4A3828'; // cork deep
+  return [
+    /* 1 */ [__,__,__,C1,C1,C1,C1,C1,C1,C1,C1,C1,C1,__,__,__],
+    /* 2 */ [__,C1,C1,C2,C2,C1,C2,C2,C2,C1,C2,C2,C2,C3,C3,__],
+    /* 3 */ [__,C2,C2,C3,C2,C3,C2,C3,C2,C3,C2,C3,C3,C3,C4,__],
+    /* 4 */ [__,__,__,C4,C4,C4,C4,C4,C4,C4,C4,C4,C4,__,__,__],
+  ];
+})();

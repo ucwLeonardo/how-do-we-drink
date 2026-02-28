@@ -1,137 +1,164 @@
-import type { SpriteData } from '../SpriteData.js';
+import type { SpriteData } from '../SpriteData';
 
-const _ = '';
-const W = '#FFFFFF';
-const WH = '#E0F7FA';
-const WD = '#B2EBF2';
-const ST = '#E0E0E0'; // steam color
-const STH = '#F5F5F5';
-const STD = '#BDBDBD';
+const __ = ''; // transparent
 
-/** Splash animation frames - 3 frames of 8x8 */
-export const SPLASH_FRAMES: SpriteData[] = [
-  // Frame 0: initial burst
-  [
-    [_, _, _, W, W, _, _, _],
-    [_, _, W, WH, WH, W, _, _],
-    [_, W, WH, WD, WD, WH, W, _],
-    [W, WH, WD, _, _, WD, WH, W],
-    [_, W, WD, _, _, WD, W, _],
-    [_, _, W, _, _, W, _, _],
-    [_, _, _, _, _, _, _, _],
-    [_, _, _, _, _, _, _, _],
-  ],
-  // Frame 1: expanding
-  [
-    [_, W, _, _, _, _, W, _],
-    [W, _, _, WH, WH, _, _, W],
-    [_, _, WH, WD, WD, WH, _, _],
-    [_, WH, WD, _, _, WD, WH, _],
-    [_, WH, WD, _, _, WD, WH, _],
-    [_, _, WH, WD, WD, WH, _, _],
-    [W, _, _, WH, WH, _, _, W],
-    [_, W, _, _, _, _, W, _],
-  ],
-  // Frame 2: dissipating
-  [
-    [_, _, _, _, _, _, _, _],
-    [_, W, _, _, _, _, W, _],
-    [_, _, _, WH, WH, _, _, _],
-    [_, _, WH, _, _, WH, _, _],
-    [_, _, WH, _, _, WH, _, _],
-    [_, _, _, WH, WH, _, _, _],
-    [_, W, _, _, _, _, W, _],
-    [_, _, _, _, _, _, _, _],
-  ],
-];
+// ---------------------------------------------------------------------------
+// SPLASH_FRAMES - 3 animation frames for liquid splash (8x8 each)
+// ---------------------------------------------------------------------------
+export const SPLASH_FRAMES: SpriteData[] = (() => {
+  const S1 = '#E8F4F8'; // splash highlight (light water)
+  const S2 = '#C0DCE8'; // splash body
+  const S3 = '#98C8D8'; // splash shadow
 
-/** Steam animation frames - 3 frames of 6x10 */
-export const STEAM_FRAMES: SpriteData[] = [
-  // Frame 0
-  [
-    [_, _, ST, _, _, _],
-    [_, ST, STH, ST, _, _],
-    [_, _, ST, STH, _, _],
-    [_, ST, STH, _, _, _],
-    [_, _, ST, STH, _, _],
-    [_, _, STH, ST, _, _],
-    [_, ST, ST, _, _, _],
-    [_, _, STH, _, _, _],
-    [_, _, ST, _, _, _],
-    [_, _, _, _, _, _],
-  ],
-  // Frame 1
-  [
-    [_, _, _, ST, _, _],
-    [_, _, ST, STH, _, _],
-    [_, ST, STH, _, _, _],
-    [_, _, ST, STH, _, _],
-    [_, ST, STH, _, _, _],
-    [_, ST, ST, _, _, _],
-    [_, _, STH, ST, _, _],
-    [_, _, ST, _, _, _],
-    [_, _, _, _, _, _],
-    [_, _, _, _, _, _],
-  ],
-  // Frame 2
-  [
-    [_, ST, _, _, _, _],
-    [_, _, STH, ST, _, _],
-    [_, ST, ST, STH, _, _],
-    [_, STH, ST, _, _, _],
-    [_, _, STH, ST, _, _],
-    [_, ST, ST, STH, _, _],
-    [_, _, ST, _, _, _],
-    [_, _, STH, _, _, _],
-    [_, _, _, _, _, _],
-    [_, _, _, _, _, _],
-  ],
-];
+  // Frame 0: Initial splash - small upward burst
+  const frame0: SpriteData = [
+    /* 1 */ [__,__,__,S1,S1,__,__,__],
+    /* 2 */ [__,__,S1,S2,S2,S1,__,__],
+    /* 3 */ [__,S1,S2,S2,S2,S2,S1,__],
+    /* 4 */ [__,S1,S2,S3,S3,S2,S1,__],
+    /* 5 */ [S1,S2,S3,S3,S3,S3,S2,S1],
+    /* 6 */ [__,S2,S3,__,__,S3,S2,__],
+    /* 7 */ [__,__,S3,__,__,S3,__,__],
+    /* 8 */ [__,__,__,__,__,__,__,__],
+  ];
 
-// Bubble
-const B = '#E0F7FA';
-const BH = '#FFFFFF';
-const BD = '#B2EBF2';
+  // Frame 1: Mid-splash - wider spread with droplets
+  const frame1: SpriteData = [
+    /* 1 */ [__,S1,__,__,__,__,S1,__],
+    /* 2 */ [S1,__,__,S1,S1,__,__,S1],
+    /* 3 */ [__,__,S1,S2,S2,S1,__,__],
+    /* 4 */ [__,S1,S2,S2,S2,S2,S1,__],
+    /* 5 */ [S1,S2,S2,S3,S3,S2,S2,S1],
+    /* 6 */ [S2,S2,S3,S3,S3,S3,S2,S2],
+    /* 7 */ [__,S3,S3,__,__,S3,S3,__],
+    /* 8 */ [__,__,__,__,__,__,__,__],
+  ];
 
-/** Single bubble - 4x4 */
-export const BUBBLE: SpriteData = [
-  [_, BD, B, _],
-  [BD, BH, B, BD],
-  [BD, B, B, BD],
-  [_, BD, BD, _],
-];
+  // Frame 2: Settling splash - dissipating droplets
+  const frame2: SpriteData = [
+    /* 1 */ [S1,__,__,__,__,__,__,S1],
+    /* 2 */ [__,__,S1,__,__,S1,__,__],
+    /* 3 */ [__,S1,__,__,__,__,S1,__],
+    /* 4 */ [__,__,__,S2,S2,__,__,__],
+    /* 5 */ [__,__,S2,S3,S3,S2,__,__],
+    /* 6 */ [__,S2,S3,S3,S3,S3,S2,__],
+    /* 7 */ [S3,S3,__,__,__,__,S3,S3],
+    /* 8 */ [__,__,__,__,__,__,__,__],
+  ];
+
+  return [frame0, frame1, frame2];
+})();
+
+// ---------------------------------------------------------------------------
+// STEAM_FRAMES - 3 animation frames for rising steam (6x10 each)
+// ---------------------------------------------------------------------------
+export const STEAM_FRAMES: SpriteData[] = (() => {
+  const V1 = '#F0F0F0'; // steam bright (semi-visible)
+  const V2 = '#D8D8D8'; // steam mid
+  const V3 = '#C0C0C0'; // steam faint
+
+  // Frame 0: Wisp starting
+  const frame0: SpriteData = [
+    /* 01 */ [__,__,__,__,__,__],
+    /* 02 */ [__,__,__,__,__,__],
+    /* 03 */ [__,__,__,__,__,__],
+    /* 04 */ [__,__,__,V3,__,__],
+    /* 05 */ [__,__,V3,V2,__,__],
+    /* 06 */ [__,__,V2,V1,__,__],
+    /* 07 */ [__,V2,V1,V2,__,__],
+    /* 08 */ [__,V1,V2,__,__,__],
+    /* 09 */ [__,__,V1,__,__,__],
+    /* 10 */ [__,__,V1,V2,__,__],
+  ];
+
+  // Frame 1: Wisp rising and curling
+  const frame1: SpriteData = [
+    /* 01 */ [__,__,__,__,__,__],
+    /* 02 */ [__,__,V3,__,__,__],
+    /* 03 */ [__,V3,V2,__,__,__],
+    /* 04 */ [__,V2,V1,V3,__,__],
+    /* 05 */ [__,__,V2,V2,__,__],
+    /* 06 */ [__,__,V1,V1,V2,__],
+    /* 07 */ [__,V1,V2,__,V1,__],
+    /* 08 */ [__,V2,V1,__,__,__],
+    /* 09 */ [__,__,V2,V1,__,__],
+    /* 10 */ [__,__,V1,V2,__,__],
+  ];
+
+  // Frame 2: Wisp dissipating upward
+  const frame2: SpriteData = [
+    /* 01 */ [__,__,V3,__,__,__],
+    /* 02 */ [__,V3,__,V3,__,__],
+    /* 03 */ [__,V2,V3,V2,__,__],
+    /* 04 */ [__,__,V2,V1,__,__],
+    /* 05 */ [__,V2,V1,__,V3,__],
+    /* 06 */ [__,V1,V2,V2,V2,__],
+    /* 07 */ [__,__,V1,V1,__,__],
+    /* 08 */ [__,V1,__,V2,__,__],
+    /* 09 */ [__,V2,V1,__,__,__],
+    /* 10 */ [__,__,V2,V1,__,__],
+  ];
+
+  return [frame0, frame1, frame2];
+})();
+
+// ---------------------------------------------------------------------------
+// BUBBLE  4x4 - Single small bubble
+// ---------------------------------------------------------------------------
+export const BUBBLE: SpriteData = (() => {
+  const B1 = '#F0F8FF'; // bubble highlight
+  const B2 = '#D8E8F0'; // bubble body
+  const B3 = '#C0D8E8'; // bubble shadow
+  return [
+    /* 1 */ [__,B1,B1,__],
+    /* 2 */ [B1,B2,B2,B3],
+    /* 3 */ [B1,B2,B3,B3],
+    /* 4 */ [__,B3,B3,__],
+  ];
+})();
+
+// ---------------------------------------------------------------------------
+// FOAM_LINE - Variable-width foam line, 3px tall
+// ---------------------------------------------------------------------------
 
 /**
- * Generate a foam line sprite of given width, 3px tall.
- * Creates a bubbly top edge for liquid surfaces.
+ * Generate a foam line of the given width (3px tall).
+ * Produces a bubbly, frothy top for drinks.
  */
 export function FOAM_LINE(width: number): SpriteData {
-  const F = '#FFF8E1';  // foam color
-  const FH = '#FFFFFF'; // foam highlight
-  const FD = '#F5F0D0'; // foam shadow
+  const F1 = '#FFFEF8'; // foam bright
+  const F2 = '#F0EAD6'; // foam mid
+  const F3 = '#E0D8C4'; // foam shadow
 
-  const s: SpriteData = [];
+  const rows: SpriteData = [];
 
-  // Bubbly top edge (row 0)
-  const row0: string[] = [];
+  // Row 0: bubbly top with intermittent peaks
+  const top: string[] = [];
   for (let x = 0; x < width; x++) {
-    row0.push(x % 3 === 1 ? FH : _);
+    const pattern = x % 4;
+    if (pattern === 0 || pattern === 3) {
+      top.push(F1);
+    } else if (pattern === 1) {
+      top.push(F2);
+    } else {
+      top.push(__);
+    }
   }
-  s.push(row0);
+  rows.push(top);
 
-  // Main foam body (row 1)
-  const row1: string[] = [];
+  // Row 1: solid foam body
+  const mid: string[] = [];
   for (let x = 0; x < width; x++) {
-    row1.push(x % 5 === 0 ? FH : F);
+    mid.push(x % 3 === 0 ? F1 : F2);
   }
-  s.push(row1);
+  rows.push(mid);
 
-  // Bottom drips (row 2)
-  const row2: string[] = [];
+  // Row 2: foam bottom blending
+  const bot: string[] = [];
   for (let x = 0; x < width; x++) {
-    row2.push(x % 4 === 2 ? FD : F);
+    bot.push(x % 2 === 0 ? F2 : F3);
   }
-  s.push(row2);
+  rows.push(bot);
 
-  return s;
+  return rows;
 }

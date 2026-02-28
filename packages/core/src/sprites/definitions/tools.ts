@@ -1,169 +1,197 @@
-import type { SpriteData } from '../SpriteData.js';
+import type { SpriteData } from '../SpriteData';
 
-// Metal colors
-const S = '#C0C0C0'; // steel
-const SH = '#E0E0E0'; // steel highlight
-const SD = '#909090'; // steel shadow
-const _ = '';
+const __ = ''; // transparent
 
-/** Cocktail shaker - 12x20 */
+// ---------------------------------------------------------------------------
+// SHAKER  12x20 - Cocktail shaker (Boston-style)
+// ---------------------------------------------------------------------------
 export const SHAKER: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Cap (rows 0-3)
-  s.push([_, _, _, _, _, SH, S, _, _, _, _, _]);
-  s.push([_, _, _, _, SH, S, S, SD, _, _, _, _]);
-  s.push([_, _, _, SH, S, S, S, S, SD, _, _, _]);
-  s.push([_, _, _, SD, SH, SH, SH, SH, SD, _, _, _]);
-  // Neck (rows 4-6)
-  s.push([_, _, _, _, SD, S, S, SD, _, _, _, _]);
-  s.push([_, _, _, _, SD, S, S, SD, _, _, _, _]);
-  s.push([_, _, _, SD, SH, SH, SH, SH, SD, _, _, _]);
-  // Body (rows 7-17)
-  for (let i = 0; i < 11; i++) {
-    const row: string[] = new Array(12).fill(_);
-    row[2] = SD;
-    row[3] = SH;
-    for (let x = 4; x < 8; x++) row[x] = S;
-    row[8] = S;
-    row[9] = SD;
-    s.push(row);
-  }
-  // Bottom (rows 18-19)
-  s.push([_, _, SD, S, S, S, S, S, S, SD, _, _]);
-  s.push([_, _, _, SD, SD, SD, SD, SD, SD, _, _, _]);
-  return s;
+  const M1 = '#E8E8E8'; // metal highlight
+  const M2 = '#C0C0C0'; // metal body
+  const M3 = '#969696'; // metal shadow
+  const M4 = '#6E6E6E'; // metal deep shadow
+  return [
+    /* 01 */ [__,__,__,__,M1,M1,M1,M1,__,__,__,__],
+    /* 02 */ [__,__,__,M1,M2,M2,M2,M2,M1,__,__,__],
+    /* 03 */ [__,__,__,M1,M2,M2,M2,M2,M3,__,__,__],
+    /* 04 */ [__,__,M1,M2,M2,M2,M2,M2,M2,M3,__,__],
+    /* 05 */ [__,__,M1,M2,M3,M3,M3,M3,M2,M3,__,__],
+    /* 06 */ [__,M1,M2,M2,M2,M2,M2,M2,M2,M2,M3,__],
+    /* 07 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 08 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 09 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 10 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 11 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 12 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 13 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 14 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 15 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 16 */ [M1,M2,M2,__,__,__,__,__,__,M2,M2,M3],
+    /* 17 */ [M1,M2,M2,M2,M2,M2,M2,M2,M2,M2,M2,M3],
+    /* 18 */ [M1,M2,M2,M2,M2,M2,M2,M2,M2,M2,M2,M3],
+    /* 19 */ [__,M3,M3,M3,M3,M3,M3,M3,M3,M3,M3,__],
+    /* 20 */ [__,M4,M4,M4,M4,M4,M4,M4,M4,M4,M4,__],
+  ];
 })();
 
-/** Jigger - 8x12 */
+// ---------------------------------------------------------------------------
+// JIGGER  8x12 - Double-sided measuring cup
+// ---------------------------------------------------------------------------
 export const JIGGER: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Top cup (rows 0-4)
-  s.push([_, SH, S, S, S, S, SH, _]);
-  s.push([_, SD, SH, S, S, SH, SD, _]);
-  s.push([_, _, SD, S, S, SD, _, _]);
-  s.push([_, _, SD, SH, SH, SD, _, _]);
-  s.push([_, _, _, SD, SD, _, _, _]);
-  // Waist (rows 5-6)
-  s.push([_, _, _, SD, SD, _, _, _]);
-  s.push([_, _, _, SD, SD, _, _, _]);
-  // Bottom cup (rows 7-11)
-  s.push([_, _, SD, SH, SH, SD, _, _]);
-  s.push([_, _, SD, S, S, SD, _, _]);
-  s.push([_, SD, SH, S, S, SH, SD, _]);
-  s.push([_, SD, S, S, S, S, SD, _]);
-  s.push([_, SH, S, S, S, S, SH, _]);
-  return s;
+  const M1 = '#E8E8E8';
+  const M2 = '#C0C0C0';
+  const M3 = '#969696';
+  const M4 = '#6E6E6E';
+  return [
+    /* 01 */ [__,M1,M1,M1,M1,M1,M1,__],
+    /* 02 */ [__,M1,M2,M2,M2,M2,M3,__],
+    /* 03 */ [__,__,M1,M2,M2,M3,__,__],
+    /* 04 */ [__,__,M1,M2,M2,M3,__,__],
+    /* 05 */ [__,__,__,M1,M3,__,__,__],
+    /* 06 */ [__,__,M4,M4,M4,M4,__,__],
+    /* 07 */ [__,__,M4,M4,M4,M4,__,__],
+    /* 08 */ [__,__,__,M1,M3,__,__,__],
+    /* 09 */ [__,__,M1,M2,M2,M3,__,__],
+    /* 10 */ [__,M1,M2,M2,M2,M2,M3,__],
+    /* 11 */ [M1,M2,M2,M2,M2,M2,M2,M3],
+    /* 12 */ [M3,M3,M3,M3,M3,M3,M3,M3],
+  ];
 })();
 
-// Wood colors for muddler
-const W = '#8B4513'; // wood
-const WH = '#A0522D'; // wood highlight
-const WD = '#5C3310'; // wood dark
-
-/** Muddler - 4x18 */
+// ---------------------------------------------------------------------------
+// MUDDLER  4x18 - Wooden muddler stick
+// ---------------------------------------------------------------------------
 export const MUDDLER: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Handle top (rows 0-1)
-  s.push([WH, W, W, WD]);
-  s.push([WH, W, W, WD]);
-  // Shaft (rows 2-13)
-  for (let i = 0; i < 12; i++) {
-    s.push([WD, WH, W, WD]);
-  }
-  // Flat bottom (rows 14-17)
-  s.push([WD, W, W, WD]);
-  s.push([WD, W, W, WD]);
-  s.push([WD, WH, WH, WD]);
-  s.push([WD, WD, WD, WD]);
-  return s;
+  const W1 = '#C4A06A'; // wood highlight
+  const W2 = '#A0825A'; // wood body
+  const W3 = '#7A6040'; // wood shadow
+  const W4 = '#5C482C'; // wood deep shadow
+  return [
+    /* 01 */ [__,W1,W2,__],
+    /* 02 */ [__,W1,W2,__],
+    /* 03 */ [__,W1,W2,__],
+    /* 04 */ [__,W1,W2,__],
+    /* 05 */ [__,W1,W2,__],
+    /* 06 */ [__,W1,W2,__],
+    /* 07 */ [__,W1,W2,__],
+    /* 08 */ [__,W1,W2,__],
+    /* 09 */ [__,W1,W2,__],
+    /* 10 */ [__,W1,W2,__],
+    /* 11 */ [__,W1,W2,__],
+    /* 12 */ [__,W1,W2,__],
+    /* 13 */ [__,W1,W2,__],
+    /* 14 */ [W1,W2,W3,W3],
+    /* 15 */ [W1,W2,W3,W3],
+    /* 16 */ [W1,W2,W3,W3],
+    /* 17 */ [W2,W3,W4,W4],
+    /* 18 */ [W3,W4,W4,W3],
+  ];
 })();
 
-/** Bar spoon - 4x20 */
+// ---------------------------------------------------------------------------
+// BAR_SPOON  4x20 - Long spiral-handled spoon
+// ---------------------------------------------------------------------------
 export const BAR_SPOON: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Handle knob (row 0)
-  s.push([_, SH, S, _]);
-  // Twisted shaft (rows 1-14)
-  for (let i = 0; i < 14; i++) {
-    if (i % 2 === 0) {
-      s.push([_, SH, SD, _]);
-    } else {
-      s.push([_, SD, SH, _]);
-    }
-  }
-  // Transition (rows 15-16)
-  s.push([_, SD, S, _]);
-  s.push([_, S, SH, _]);
-  // Spoon bowl (rows 17-19)
-  s.push([SH, S, S, SD]);
-  s.push([SD, S, S, SH]);
-  s.push([_, SD, SD, _]);
-  return s;
+  const M1 = '#E8E8E8';
+  const M2 = '#C0C0C0';
+  const M3 = '#969696';
+  return [
+    /* 01 */ [__,M1,M2,__],
+    /* 02 */ [__,M2,M1,__],
+    /* 03 */ [__,M1,M2,__],
+    /* 04 */ [__,M2,M1,__],
+    /* 05 */ [__,M1,M2,__],
+    /* 06 */ [__,M2,M1,__],
+    /* 07 */ [__,M1,M2,__],
+    /* 08 */ [__,M2,M1,__],
+    /* 09 */ [__,M1,M2,__],
+    /* 10 */ [__,M2,M1,__],
+    /* 11 */ [__,M1,M2,__],
+    /* 12 */ [__,M2,M1,__],
+    /* 13 */ [__,M1,M2,__],
+    /* 14 */ [__,M2,M1,__],
+    /* 15 */ [__,M1,M2,__],
+    /* 16 */ [__,M2,M1,__],
+    /* 17 */ [__,M1,M2,__],
+    /* 18 */ [M1,M2,M2,M3],
+    /* 19 */ [M1,M2,M2,M3],
+    /* 20 */ [__,M3,M3,__],
+  ];
 })();
 
-/** Tamper - 8x10, espresso tamper */
+// ---------------------------------------------------------------------------
+// TAMPER  8x10 - Coffee tamper (flat press)
+// ---------------------------------------------------------------------------
 export const TAMPER: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Handle (rows 0-5)
-  s.push([_, _, _, WH, W, _, _, _]);
-  s.push([_, _, WH, W, W, WD, _, _]);
-  s.push([_, _, WH, W, W, WD, _, _]);
-  s.push([_, _, WH, W, W, WD, _, _]);
-  s.push([_, _, WH, W, W, WD, _, _]);
-  s.push([_, _, WD, WH, WH, WD, _, _]);
-  // Metal base (rows 6-9)
-  s.push([_, SD, SH, S, S, SH, SD, _]);
-  s.push([_, SD, S, S, S, S, SD, _]);
-  s.push([SD, SH, S, S, S, S, SH, SD]);
-  s.push([SD, SD, SD, SD, SD, SD, SD, SD]);
-  return s;
+  const M1 = '#E8E8E8';
+  const M2 = '#C0C0C0';
+  const M3 = '#969696';
+  const W1 = '#8B7355'; // wood handle
+  const W2 = '#6B5340';
+  return [
+    /* 01 */ [__,__,W1,W1,W1,W1,__,__],
+    /* 02 */ [__,W1,W1,W2,W2,W1,W1,__],
+    /* 03 */ [__,W1,W2,W2,W2,W2,W1,__],
+    /* 04 */ [__,W1,W2,W2,W2,W2,W1,__],
+    /* 05 */ [__,W1,W1,W2,W2,W1,W1,__],
+    /* 06 */ [__,__,M1,M2,M2,M3,__,__],
+    /* 07 */ [__,M1,M2,M2,M2,M2,M3,__],
+    /* 08 */ [M1,M2,M2,M2,M2,M2,M2,M3],
+    /* 09 */ [M1,M2,M2,M2,M2,M2,M2,M3],
+    /* 10 */ [M3,M3,M3,M3,M3,M3,M3,M3],
+  ];
 })();
 
-/** Milk jug / steaming pitcher - 12x14 */
+// ---------------------------------------------------------------------------
+// MILK_JUG  12x14 - Stainless steel milk frothing pitcher
+// ---------------------------------------------------------------------------
 export const MILK_JUG: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Spout and rim (rows 0-2)
-  s.push([_, _, SH, S, S, S, S, S, S, SH, _, _]);
-  s.push([_, SH, S, S, S, S, S, S, S, S, SD, _]);
-  s.push([SH, SD, SH, SH, SH, SH, SH, SH, SH, SH, SD, _]);
-  // Body (rows 3-10)
-  for (let i = 0; i < 8; i++) {
-    const row: string[] = new Array(12).fill(_);
-    row[1] = SD;
-    row[2] = SH;
-    for (let x = 3; x < 9; x++) row[x] = S;
-    row[9] = SD;
-    // Handle (rows 1-6)
-    if (i >= 0 && i <= 5) {
-      row[10] = SD;
-      row[11] = S;
-    }
-    if (i === 0 || i === 5) {
-      row[10] = SD;
-      row[11] = _;
-    }
-    s.push(row);
-  }
-  // Bottom (rows 11-13)
-  s.push([_, SD, S, S, S, S, S, S, S, SD, _, _]);
-  s.push([_, _, SD, S, S, S, S, S, SD, _, _, _]);
-  s.push([_, _, SD, SD, SD, SD, SD, SD, SD, _, _, _]);
-  return s;
+  const M1 = '#E8E8E8';
+  const M2 = '#C0C0C0';
+  const M3 = '#969696';
+  const M4 = '#6E6E6E';
+  return [
+    /* 01 */ [__,__,M1,__,__,__,__,__,__,__,__,__],
+    /* 02 */ [__,M1,M2,M1,M1,M1,M1,M1,M1,M1,__,__],
+    /* 03 */ [M1,M2,M2,M2,M2,M2,M2,M2,M2,M2,M1,__],
+    /* 04 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,M3],
+    /* 05 */ [__,M1,M2,__,__,__,__,__,__,M2,__,M3],
+    /* 06 */ [__,M1,M2,__,__,__,__,__,__,M2,__,M3],
+    /* 07 */ [__,M1,M2,__,__,__,__,__,__,M2,__,M3],
+    /* 08 */ [__,M1,M2,__,__,__,__,__,__,M2,__,M3],
+    /* 09 */ [__,M1,M2,__,__,__,__,__,__,M2,__,M3],
+    /* 10 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,M3],
+    /* 11 */ [__,M1,M2,__,__,__,__,__,__,M2,M3,__],
+    /* 12 */ [__,__,M1,M2,M2,M2,M2,M2,M2,M3,__,__],
+    /* 13 */ [__,__,__,M3,M3,M3,M3,M3,M3,__,__,__],
+    /* 14 */ [__,__,__,M4,M4,M4,M4,M4,M4,__,__,__],
+  ];
 })();
 
-/** Steam wand - 4x16 */
+// ---------------------------------------------------------------------------
+// STEAM_WAND  4x16 - Espresso machine steam wand
+// ---------------------------------------------------------------------------
 export const STEAM_WAND: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Connection (rows 0-1)
-  s.push([SD, SH, S, SD]);
-  s.push([SD, SH, S, SD]);
-  // Shaft (rows 2-12)
-  for (let i = 0; i < 11; i++) {
-    s.push([_, SD, S, _]);
-  }
-  // Tip (rows 13-15)
-  s.push([_, SD, SD, _]);
-  s.push([_, _, SD, _]);
-  s.push([_, _, SD, _]);
-  return s;
+  const M1 = '#E8E8E8';
+  const M2 = '#C0C0C0';
+  const M3 = '#969696';
+  const M4 = '#6E6E6E';
+  return [
+    /* 01 */ [M1,M2,M2,M3],
+    /* 02 */ [M1,M2,M2,M3],
+    /* 03 */ [__,M1,M3,__],
+    /* 04 */ [__,M1,M3,__],
+    /* 05 */ [__,M1,M3,__],
+    /* 06 */ [__,M1,M3,__],
+    /* 07 */ [__,M1,M3,__],
+    /* 08 */ [__,M1,M3,__],
+    /* 09 */ [__,M1,M3,__],
+    /* 10 */ [__,M1,M3,__],
+    /* 11 */ [__,M1,M3,__],
+    /* 12 */ [__,M1,M3,__],
+    /* 13 */ [__,M1,M3,__],
+    /* 14 */ [M1,M2,M2,M3],
+    /* 15 */ [M2,M3,M3,M4],
+    /* 16 */ [__,M4,M4,__],
+  ];
 })();

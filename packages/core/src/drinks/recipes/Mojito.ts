@@ -1,51 +1,48 @@
-import type { DrinkRecipe } from '../DrinkRecipe.js';
+import type { DrinkRecipe } from '../DrinkRecipe';
 
-/** Mojito - paired with Reggae genre. */
 export const Mojito: DrinkRecipe = {
   name: 'Mojito',
-  genre: 'reggae',
   glass: 'tall',
-  liquidColor: 0xc8e6c9,
-  garnishType: 'mint-sprig',
-  description: 'A refreshing rum cocktail with mint and lime.',
+  genre: 'Reggae',
+  garnish: 'mint sprig',
   steps: [
-    { type: 'set-glass', duration: 1, label: 'Place tall glass' },
-    {
-      type: 'add-sugar',
-      duration: 1,
-      label: 'Add sugar',
-      params: { amount: 2 },
-    },
     {
       type: 'muddle',
       duration: 2.5,
-      label: 'Muddle mint with lime and sugar',
-      params: { tool: 'muddler' },
-    },
-    { type: 'add-ice', duration: 1, label: 'Add crushed ice' },
-    {
-      type: 'pour-spirit',
-      duration: 2,
-      label: 'Pour white rum',
-      params: { bottle: 'rum', amount: 60 },
+      tool: 'muddler',
+      ingredient: 'mint and lime',
+      description: 'Muddle fresh mint leaves with lime wedges',
     },
     {
-      type: 'pour-mixer',
-      duration: 1.5,
-      label: 'Top with soda water',
-      params: { mixer: 'soda', amount: 60 },
+      type: 'add-ice',
+      duration: 1.0,
+      description: 'Add crushed ice',
+    },
+    {
+      type: 'pour',
+      duration: 2.0,
+      ingredient: 'rum',
+      liquidColor: '#F5DEB3',
+      description: 'Pour white rum over the ice',
+    },
+    {
+      type: 'fill',
+      duration: 2.0,
+      ingredient: 'soda water',
+      liquidColor: '#E8F4FD',
+      description: 'Top up with soda water',
     },
     {
       type: 'stir',
-      duration: 2,
-      label: 'Stir gently to combine',
-      params: { tool: 'bar-spoon' },
+      duration: 2.0,
+      tool: 'bar spoon',
+      description: 'Stir gently to combine',
     },
     {
       type: 'garnish',
-      duration: 1.5,
-      label: 'Garnish with mint sprig',
-      params: { garnish: 'mint-sprig' },
+      duration: 1.0,
+      ingredient: 'mint sprig',
+      description: 'Garnish with a fresh mint sprig',
     },
   ],
 };

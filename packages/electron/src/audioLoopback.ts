@@ -1,48 +1,25 @@
 /**
- * Desktop audio capture utilities for Electron.
- * Uses Chromium's desktopCapturer API for system audio loopback,
- * with fallback to microphone input.
+ * Audio loopback utilities for system audio capture.
+ * Uses Electron's desktopCapturer as the primary mechanism.
+ * Falls back to microphone if system audio is unavailable.
  */
 
-export interface AudioCaptureResult {
-  stream: MediaStream;
-  type: 'desktop' | 'microphone';
-}
-
-/**
- * Attempt to capture desktop audio via the preload API.
- * Falls back to microphone if desktop capture is unavailable.
- */
-export async function captureAudio(): Promise<AudioCaptureResult> {
-  // Try desktop audio first
-  if (window.beatbrew) {
-    try {
-      const stream = await window.beatbrew.getDesktopAudioStream();
-      return { stream, type: 'desktop' };
-    } catch (err) {
-      console.warn('[audioLoopback] Desktop capture failed:', err);
-    }
+export async function getSystemAudioStream(): Promise<MediaStream> {
+  // Electron's desktopCapturer approach
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        mandatory: {
+          chromeMediaSource: 'desktop',
+        },
+      } as any,
+      video: false,
+    });
+    return stream;
+  } catch {
+    // Not available on this platform
   }
 
   // Fallback: microphone
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    },
-  });
-
-  return { stream, type: 'microphone' };
-}
-
-/**
- * Create an AudioContext and source node from a MediaStream.
- */
-export function createAudioSource(
-  stream: MediaStream,
-): { audioCtx: AudioContext; source: MediaStreamAudioSourceNode } {
-  const audioCtx = new AudioContext();
-  const source = audioCtx.createMediaStreamSource(stream);
-  return { audioCtx, source };
+  return navigator.mediaDevices.getUserMedia({ audio: true });
 }

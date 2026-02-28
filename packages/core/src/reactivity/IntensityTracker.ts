@@ -1,57 +1,80 @@
 /**
- * Dual-rate exponential moving average tracker for audio intensity.
- * Fast attack (0.05) for quick response to loud sounds,
- * slow release (0.95) for gradual fade.
- * Adaptive peak tracking normalizes output to 0-1.
+ * IntensityTracker uses exponential moving average (EMA) smoothing
+ * to provide a stable 0-1 intensity value from noisy audio input.
+ *
+ * The EMA formula: smoothed = alpha * smoothed_prev + (1 - alpha) * raw
+ * With alpha=0.95, changes are gradual. With alpha=0.05, changes are snappy.
+ * We use a dual-rate approach: fast attack (alpha=0.05), slow release (alpha=0.95).
  */
 export class IntensityTracker {
-  private ema = 0;
-  private peak = 0.001; // avoid division by zero
-  private readonly attackRate = 0.05;
-  private readonly releaseRate = 0.95;
-  private readonly peakDecay = 0.999;
+  /** The smoothed intensity value, 0-1. */
+  private _intensity = 0;
 
-  /**
-   * Feed a new energy sample.
-   * @param energy - Raw energy value (e.g., from AudioAnalyzer.getTotalEnergy())
-   */
-  push(energy: number): void {
-    // Dual-rate EMA: fast attack, slow release
-    const rate = energy > this.ema ? this.attackRate : this.releaseRate;
-    this.ema = this.ema * rate + energy * (1 - rate);
+  /** EMA alpha for attack (rising signal): low = responsive. */
+  private readonly attackAlpha: number;
 
-    // Adaptive peak tracking
-    if (energy > this.peak) {
-      this.peak = energy;
-    } else {
-      this.peak *= this.peakDecay;
-      if (this.peak < 0.001) this.peak = 0.001;
-    }
+  /** EMA alpha for release (falling signal): high = smooth. */
+  private readonly releaseAlpha: number;
+
+  /** Peak value for normalization. Adapts over time. */
+  private _peak = 1.0;
+
+  /** Peak decay rate per second -- lets peak slowly drift down. */
+  private static readonly PEAK_DECAY = 0.98;
+
+  constructor(attackAlpha = 0.05, releaseAlpha = 0.95) {
+    this.attackAlpha = attackAlpha;
+    this.releaseAlpha = releaseAlpha;
   }
 
   /**
-   * Get the current normalized intensity (0-1).
+   * Feed a raw intensity value (e.g. RMS, spectral energy).
+   * The value does not need to be pre-normalized.
+   */
+  push(rawValue: number): void {
+    // Adaptive peak tracking
+    if (rawValue > this._peak) {
+      this._peak = rawValue;
+    }
+
+    // Normalize against the adaptive peak
+    const normalized = this._peak > 0 ? Math.min(1, rawValue / this._peak) : 0;
+
+    // Dual-rate EMA: fast attack, slow release
+    const alpha = normalized > this._intensity ? this.attackAlpha : this.releaseAlpha;
+    this._intensity = alpha * this._intensity + (1 - alpha) * normalized;
+  }
+
+  /**
+   * Update per frame. Decays the adaptive peak slowly.
+   * @param dt - Delta time in seconds
+   */
+  update(dt: number): void {
+    // Slowly let the peak decay so we adapt to quieter passages
+    this._peak *= Math.pow(IntensityTracker.PEAK_DECAY, dt * 60);
+    // Ensure peak doesn't drop too low
+    if (this._peak < 0.01) this._peak = 0.01;
+  }
+
+  /**
+   * Get the current smoothed intensity, 0-1.
    */
   getIntensity(): number {
-    return Math.min(1, Math.max(0, this.ema / this.peak));
-  }
-
-  /**
-   * Get the raw EMA value (not normalized).
-   */
-  getRawEma(): number {
-    return this.ema;
+    return this._intensity;
   }
 
   /**
    * Get the current adaptive peak value.
    */
-  getPeak(): number {
-    return this.peak;
+  get peak(): number {
+    return this._peak;
   }
 
+  /**
+   * Reset the tracker to initial state.
+   */
   reset(): void {
-    this.ema = 0;
-    this.peak = 0.001;
+    this._intensity = 0;
+    this._peak = 1.0;
   }
 }

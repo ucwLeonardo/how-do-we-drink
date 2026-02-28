@@ -5,4 +5,27 @@ dist/
 out/
 *.vsix
 .DS_Store
+
+# Bare git artifacts
+/HEAD
+/objects
+/refs
+/config
+/hooks
+
+# Shell / home dotfiles
+.bash_profile
+.bashrc
+.profile
+.zshrc
+.zprofile
+.gitconfig
+.ripgreprc
+
+# IDE
+.idea/
+.idea
+
+# Claude config
 .claude/
+.mcp.json

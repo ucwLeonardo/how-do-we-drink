@@ -1,53 +1,82 @@
-import type { Genre } from '../audio/types.js';
-import type { DrinkRecipe } from '../drinks/DrinkRecipe.js';
+import type { DrinkRecipe, RecipeStep } from '../drinks/DrinkRecipe';
 
-/** Phases of the game loop. */
-export type GamePhase =
-  | 'idle'        // Waiting for audio input
-  | 'listening'   // Audio connected, analyzing
-  | 'preparing'   // Drink recipe is building
-  | 'playing'     // Recipe timeline is playing
-  | 'interactive' // User can interact with finished drink
-  | 'paused';     // Paused state
+export type GamePhase = 'idle' | 'making' | 'complete' | 'emptying';
 
-/** Full game state snapshot. */
+/**
+ * GameState is the single source of truth for all game-related state.
+ * It is a plain data object -- no methods, just values.
+ * The GameController is responsible for mutating it.
+ */
 export interface GameState {
+  /** Current game phase. */
   phase: GamePhase;
-  currentGenre: Genre;
-  currentBpm: number;
-  currentRecipe: DrinkRecipe | null;
+
+  /** Currently selected drink recipe, or null if idle. */
+  currentDrink: DrinkRecipe | null;
+
+  /** Detected or assigned music genre. */
+  currentGenre: string;
+
+  /** Fill level of the glass, 0 (empty) to 1 (full). */
+  fillLevel: number;
+
+  /** Current BPM from audio analysis. */
+  bpm: number;
+
+  /** Current RMS energy from audio, 0-1. */
+  rms: number;
+
+  /** Current beat strength from the latest beat detection event. */
+  beatStrength: number;
+
+  /** Index of the current step in the recipe. */
   currentStepIndex: number;
-  timelineProgress: number;
+
+  /** Current active step, or null. */
+  currentStep: RecipeStep | null;
+
+  /** Whether the glass is being tilted/drunk from. */
+  isTilting: boolean;
+
+  /** How many drinks have been completed this session. */
+  drinksCompleted: number;
+
+  /** Whether audio input is connected and active. */
   audioConnected: boolean;
-  intensity: number;
-  beatCount: number;
-  spillCount: number;
-  particleCount: number;
-  fps: number;
-  elapsed: number;
-  isPaused: boolean;
-  drinkCount: number;
-  lastDrinkName: string;
+
+  /** Total elapsed session time in seconds. */
+  elapsedTime: number;
+
+  /** Number of ice cubes currently in the glass. */
+  iceCubeCount: number;
+
+  /** Whether the shaker animation is active. */
+  isShaking: boolean;
+
+  /** The current liquid color in the glass (hex). */
+  liquidColor: string;
 }
 
-/** Create the default initial game state. */
+/**
+ * Creates a fresh default game state.
+ */
 export function createInitialGameState(): GameState {
   return {
     phase: 'idle',
-    currentGenre: 'jazz',
-    currentBpm: 0,
-    currentRecipe: null,
+    currentDrink: null,
+    currentGenre: '',
+    fillLevel: 0,
+    bpm: 0,
+    rms: 0,
+    beatStrength: 0,
     currentStepIndex: -1,
-    timelineProgress: 0,
+    currentStep: null,
+    isTilting: false,
+    drinksCompleted: 0,
     audioConnected: false,
-    intensity: 0,
-    beatCount: 0,
-    spillCount: 0,
-    particleCount: 0,
-    fps: 0,
-    elapsed: 0,
-    isPaused: false,
-    drinkCount: 0,
-    lastDrinkName: '',
+    elapsedTime: 0,
+    iceCubeCount: 0,
+    isShaking: false,
+    liquidColor: '#000000',
   };
 }

@@ -1,116 +1,152 @@
-import type { BeatEvent } from './types.js';
+import type { AudioAnalyzer } from './AudioAnalyzer';
+import type { BeatEvent } from './types';
 
 /**
- * Onset-detection based beat detector.
- * Uses a circular buffer of bass energies and an adaptive threshold.
+ * BeatDetector performs onset detection on the bass-band energy envelope.
+ *
+ * Algorithm:
+ *   1. Read bass energy from the AudioAnalyzer each frame.
+ *   2. Maintain a circular buffer (length 43 -- roughly 1 second at ~43 fps).
+ *   3. A beat is detected when the current energy exceeds 1.5x the running
+ *      average AND the energy slope is positive (rising edge).
+ *   4. Inter-beat intervals are tracked; BPM is derived from the median of
+ *      the last 12 intervals.
+ *   5. A minimum refractory period prevents double-triggers.
  */
-export class BeatDetector {
-  private readonly bufferSize = 43;
-  private buffer: number[] = [];
-  private bufferIndex = 0;
-  private lastBeatTime = 0;
-  private readonly refractoryPeriod = 0.2; // seconds
-  private readonly thresholdMultiplier = 1.5;
 
+const HISTORY_SIZE = 43;
+const BEAT_THRESHOLD = 1.5;
+const IBI_HISTORY = 12;
+const MIN_BEAT_INTERVAL_S = 0.2; // 300 BPM ceiling
+
+export class BeatDetector {
+  // Circular buffer for bass energy history.
+  private history: Float32Array = new Float32Array(HISTORY_SIZE);
+  private historyIdx = 0;
+  private historyFilled = 0;
+
+  // Slope detection state.
   private prevEnergy = 0;
-  private beatIntervals: number[] = [];
-  private lastBeatTimestamp = 0;
+
+  // Inter-beat interval tracking.
+  private ibiBuffer: number[] = [];
+  private lastBeatTime = 0;
+
+  // Callbacks.
+  onBeat: ((event: BeatEvent) => void) | null = null;
+  onBpm: ((bpm: number) => void) | null = null;
+
   private currentBpm = 0;
 
-  public onBeat: ((event: BeatEvent) => void) | null = null;
-  public onBpm: ((bpm: number) => void) | null = null;
+  /**
+   * Call once per animation / audio frame, passing the current AudioAnalyzer.
+   * The detector reads bass energy and decides whether to fire a beat event.
+   */
+  process(analyzer: AudioAnalyzer, currentTime: number): void {
+    const bass = analyzer.getBassEnergy();
+    const total = analyzer.getTotalEnergy();
 
-  constructor() {
-    for (let i = 0; i < this.bufferSize; i++) {
-      this.buffer.push(0);
-    }
-  }
+    // Push into circular buffer.
+    this.history[this.historyIdx] = bass;
+    this.historyIdx = (this.historyIdx + 1) % HISTORY_SIZE;
+    if (this.historyFilled < HISTORY_SIZE) this.historyFilled++;
 
-  /** Call once per frame with bass energy and current time in seconds. */
-  process(bassEnergy: number, currentTime: number): void {
-    // Write into circular buffer
-    this.buffer[this.bufferIndex % this.bufferSize] = bassEnergy;
-    this.bufferIndex++;
+    // Running average.
+    const avg = this.average();
 
-    // Compute average energy
-    let sum = 0;
-    for (let i = 0; i < this.bufferSize; i++) {
-      sum += this.buffer[i];
-    }
-    const avg = sum / this.bufferSize;
+    // Slope: positive means energy is rising.
+    const slope = bass - this.prevEnergy;
+    this.prevEnergy = bass;
 
-    // Positive slope check
-    const slope = bassEnergy - this.prevEnergy;
-    this.prevEnergy = bassEnergy;
+    // Guard: need at least a partial history to have a meaningful average.
+    if (this.historyFilled < 4) return;
 
-    // Beat detection: current energy above threshold AND rising
-    const threshold = avg * this.thresholdMultiplier;
+    // Beat condition: current exceeds threshold AND slope is positive.
+    const isOnset = bass > BEAT_THRESHOLD * avg && slope > 0;
+
+    // Enforce refractory period.
     const elapsed = currentTime - this.lastBeatTime;
+    if (!isOnset || elapsed < MIN_BEAT_INTERVAL_S) return;
 
-    if (
-      bassEnergy > threshold &&
-      slope > 0 &&
-      elapsed > this.refractoryPeriod &&
-      avg > 0.001 // silence gate
-    ) {
-      this.lastBeatTime = currentTime;
-      const strength = Math.min(1, (bassEnergy - threshold) / (avg + 0.001));
+    // --- Beat detected ---
+    this.lastBeatTime = currentTime;
 
-      const event: BeatEvent = {
-        time: currentTime,
-        strength: Math.max(0.1, strength),
-        isBass: true,
-      };
+    // Compute beat strength (0-1), clamped.
+    const strength =
+      avg > 0 ? Math.min(1, Math.max(0, (bass - avg) / (avg + 1e-10))) : 0;
 
-      // BPM tracking
-      if (this.lastBeatTimestamp > 0) {
-        const interval = currentTime - this.lastBeatTimestamp;
-        if (interval > 0.25 && interval < 2.0) {
-          this.beatIntervals.push(interval);
-          if (this.beatIntervals.length > 12) {
-            this.beatIntervals.shift();
-          }
-          this.updateBpm();
+    // Is this beat bass-heavy?
+    const isBass = total > 0 ? bass / total > 0.4 : false;
+
+    const event: BeatEvent = { time: currentTime, strength, isBass };
+    this.onBeat?.(event);
+
+    // Track inter-beat intervals.
+    if (this.ibiBuffer.length > 0 || elapsed < 2) {
+      // Only push reasonable intervals (corresponding to 30-300 BPM).
+      if (elapsed >= MIN_BEAT_INTERVAL_S && elapsed <= 2) {
+        this.ibiBuffer.push(elapsed);
+        if (this.ibiBuffer.length > IBI_HISTORY) {
+          this.ibiBuffer.shift();
         }
       }
-      this.lastBeatTimestamp = currentTime;
-
-      this.onBeat?.(event);
     }
+
+    this.updateBpm();
   }
 
+  /** Compute BPM from the median inter-beat interval. */
   private updateBpm(): void {
-    if (this.beatIntervals.length < 4) return;
+    if (this.ibiBuffer.length < 3) return;
 
-    // Median of intervals for robustness
-    const sorted = [...this.beatIntervals].sort((a, b) => a - b);
+    const sorted = [...this.ibiBuffer].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     const median =
       sorted.length % 2 === 0
         ? (sorted[mid - 1] + sorted[mid]) / 2
         : sorted[mid];
 
+    if (median <= 0) return;
+
     const bpm = Math.round(60 / median);
-    if (bpm >= 40 && bpm <= 220 && bpm !== this.currentBpm) {
+
+    // Only emit when BPM actually changes.
+    if (bpm !== this.currentBpm && bpm >= 30 && bpm <= 300) {
       this.currentBpm = bpm;
       this.onBpm?.(bpm);
     }
   }
 
+  /** Average of the filled portion of the circular buffer. */
+  private average(): number {
+    if (this.historyFilled === 0) return 0;
+    let sum = 0;
+    for (let i = 0; i < this.historyFilled; i++) {
+      sum += this.history[i];
+    }
+    return sum / this.historyFilled;
+  }
+
+  /** Current estimated BPM (0 if not yet determined). */
   getBpm(): number {
     return this.currentBpm;
   }
 
+  /** Reset all internal state. */
   reset(): void {
-    this.buffer = [];
-    for (let i = 0; i < this.bufferSize; i++) {
-      this.buffer.push(0);
-    }
-    this.bufferIndex = 0;
+    this.history.fill(0);
+    this.historyIdx = 0;
+    this.historyFilled = 0;
     this.prevEnergy = 0;
-    this.beatIntervals = [];
+    this.ibiBuffer = [];
     this.lastBeatTime = 0;
-    this.lastBeatTimestamp = 0;
     this.currentBpm = 0;
+  }
+
+  /** Tear down. */
+  dispose(): void {
+    this.onBeat = null;
+    this.onBpm = null;
+    this.reset();
   }
 }

@@ -1,27 +1,16 @@
-export type {
-  StepType,
-  GlassType,
-  RecipeStep,
-  DrinkRecipe,
-} from './DrinkRecipe.js';
+export type { StepType, GlassType, RecipeStep, DrinkRecipe } from './DrinkRecipe';
+export { buildTimeline } from './DrinkTimeline';
+export type { TimelineCallbackPayload, OnStepCallback } from './DrinkTimeline';
+export { executeStep } from './StepExecutor';
+export type { StepCallbacks } from './StepExecutor';
+export { selectDrink, allRecipes, getAvailableGenres } from './DrinkSelector';
 
-export { OldFashioned } from './recipes/OldFashioned.js';
-export { Margarita } from './recipes/Margarita.js';
-export { LongIslandIcedTea } from './recipes/LongIslandIcedTea.js';
-export { Mojito } from './recipes/Mojito.js';
-export { EspressoMartini } from './recipes/EspressoMartini.js';
-export { PourOverV60 } from './recipes/PourOverV60.js';
-export { Espresso } from './recipes/Espresso.js';
-export { LatteArt } from './recipes/LatteArt.js';
-
-export { DrinkTimeline } from './DrinkTimeline.js';
-export type {
-  StepStartCallback,
-  StepCompleteCallback,
-  TimelineCompleteCallback,
-} from './DrinkTimeline.js';
-
-export { executeStep } from './StepExecutor.js';
-export type { StepCallbacks } from './StepExecutor.js';
-
-export { selectDrink, ALL_RECIPES } from './DrinkSelector.js';
+// Individual recipe re-exports
+export { OldFashioned } from './recipes/OldFashioned';
+export { Margarita } from './recipes/Margarita';
+export { LongIslandIcedTea } from './recipes/LongIslandIcedTea';
+export { Mojito } from './recipes/Mojito';
+export { EspressoMartini } from './recipes/EspressoMartini';
+export { PourOverV60 } from './recipes/PourOverV60';
+export { Espresso } from './recipes/Espresso';
+export { LatteArt } from './recipes/LatteArt';

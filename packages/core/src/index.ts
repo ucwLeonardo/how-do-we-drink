@@ -1,26 +1,119 @@
-// Audio module
-export * from './audio/index.js';
+// ── Audio ────────────────────────────────────────────────────────────────
+export {
+  AudioAnalyzer,
+  AudioBus,
+  BeatDetector,
+  FeatureExtractor,
+  GenreClassifier,
+} from './audio/index';
+export type {
+  AudioBusEvents,
+  AudioFeatures,
+  BeatEvent,
+  Genre,
+  GenreResult,
+} from './audio/index';
 
-// Sprites module
-export * from './sprites/index.js';
+// ── Physics ──────────────────────────────────────────────────────────────
+export {
+  PhysicsWorld,
+  GlassBody,
+  LiquidSystem,
+  SpillDetector,
+} from './physics/index';
+export type { InnerBounds, LiquidParticle, SpillCallback } from './physics/index';
 
-// Physics module
-export * from './physics/index.js';
+// ── Rendering ────────────────────────────────────────────────────────────
+export {
+  SceneManager,
+  TableScene,
+  DrinkScene,
+  MetaballRenderer,
+  ToolScene,
+  EffectsScene,
+  BeatEffects,
+  UILayer,
+} from './rendering/index';
+export type { LayerName } from './rendering/index';
 
-// Rendering module
-export * from './rendering/index.js';
+// ── Sprites ──────────────────────────────────────────────────────────────
+export * from './sprites/index';
 
-// Drinks module
-export * from './drinks/index.js';
+// ── Drinks ───────────────────────────────────────────────────────────────
+export {
+  buildTimeline,
+  executeStep,
+  selectDrink,
+  allRecipes,
+  getAvailableGenres,
+  OldFashioned,
+  Margarita,
+  LongIslandIcedTea,
+  Mojito,
+  EspressoMartini,
+  PourOverV60,
+  Espresso,
+  LatteArt,
+} from './drinks/index';
+export type {
+  StepType,
+  GlassType,
+  RecipeStep,
+  DrinkRecipe,
+  TimelineCallbackPayload,
+  OnStepCallback,
+  StepCallbacks,
+} from './drinks/index';
 
-// Reactivity module
-export * from './reactivity/index.js';
+// ── Reactivity ───────────────────────────────────────────────────────────
+export {
+  BeatReactor,
+  GenreStyler,
+  IntensityTracker,
+} from './reactivity/index';
+export type { GenrePalette } from './reactivity/index';
 
-// Interaction module
-export * from './interaction/index.js';
+// ── Interaction ──────────────────────────────────────────────────────────
+export {
+  DragManager,
+  HitTester,
+  pointInAABB,
+  aabbOverlap,
+  DrinkInteraction,
+} from './interaction/index';
+export type {
+  DragEvent,
+  DragBounds,
+  AABB,
+  HitTarget,
+  DrinkInteractionConfig,
+} from './interaction/index';
 
-// Game module
-export * from './game/index.js';
+// ── Game ─────────────────────────────────────────────────────────────────
+export {
+  PHYSICS_STEP,
+  MAX_PARTICLES,
+  BEAT_THRESHOLD,
+  SCENE_WIDTH,
+  SCENE_HEIGHT,
+  TABLE_HEIGHT,
+  GLASS_Y_BASE,
+  MAX_DELTA_TIME,
+  GRAVITY,
+  FILL_SPEED,
+  SPILL_THRESHOLD,
+  MIN_BPM,
+  MAX_BPM,
+  FFT_SIZE,
+  SCENE_TRANSITION_DURATION,
+  ICE_CUBE_SIZE,
+  MAX_ICE_CUBES,
+  createInitialGameState,
+  GameLoop,
+  GameController,
+} from './game/index';
+export type { GameState, GamePhase, UpdateCallback } from './game/index';
 
-// Platform module
-export * from './platform/index.js';
+// ── Platform ─────────────────────────────────────────────────────────────
+export { ElectronBridge, VSCodeBridge } from './platform/index';
+export type { PlatformBridge } from './platform/index';

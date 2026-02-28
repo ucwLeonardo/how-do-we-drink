@@ -1,64 +1,36 @@
-import type { PlatformBridge } from './PlatformBridge.js';
+import type { PlatformBridge } from './PlatformBridge';
 
-/** VS Code webview API type. */
-interface VSCodeAPI {
+declare function acquireVsCodeApi(): {
   postMessage(message: unknown): void;
-  getState(): any;
-  setState(state: any): void;
-}
-
-declare function acquireVsCodeApi(): VSCodeAPI;
+  getState(): unknown;
+  setState(state: unknown): void;
+};
 
 /**
- * VS Code webview platform bridge.
- * Uses acquireVsCodeApi() for messaging and microphone for audio input.
+ * Platform bridge for the VS Code extension webview.
+ * Uses acquireVsCodeApi() for messaging and mic for audio.
  */
 export class VSCodeBridge implements PlatformBridge {
-  private vscode: VSCodeAPI | null = null;
-  private messageHandlers: Array<(message: any) => void> = [];
+  private vscode: ReturnType<typeof acquireVsCodeApi>;
 
   constructor() {
-    try {
-      this.vscode = acquireVsCodeApi();
-    } catch {
-      console.warn('[VSCodeBridge] acquireVsCodeApi not available');
-    }
-
-    // Listen for messages from the extension host
-    window.addEventListener('message', (event) => {
-      const message = event.data;
-      for (const handler of this.messageHandlers) {
-        handler(message);
-      }
-    });
+    this.vscode = acquireVsCodeApi();
   }
 
-  async getAudioStream(): Promise<{ audioCtx: AudioContext; source: AudioNode }> {
-    const audioCtx = new AudioContext();
-
-    // VS Code webview: use microphone input
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
-    const source = audioCtx.createMediaStreamSource(stream);
-    return { audioCtx, source };
+  async getAudioStream(): Promise<MediaStream> {
+    // VS Code webviews can only use microphone, not system audio
+    return navigator.mediaDevices.getUserMedia({ audio: true });
   }
 
   getContainerElement(): HTMLElement {
-    const el = document.getElementById('app');
-    if (!el) throw new Error('Container element #app not found');
-    return el;
+    return document.getElementById('app')!;
   }
 
   postMessage(message: unknown): void {
-    this.vscode?.postMessage(message);
+    this.vscode.postMessage(message);
   }
 
-  onMessage(handler: (message: any) => void): void {
-    this.messageHandlers.push(handler);
+  onMessage(handler: (message: unknown) => void): void {
+    window.addEventListener('message', (event) => handler(event.data));
   }
 }

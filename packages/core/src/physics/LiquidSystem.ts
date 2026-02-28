@@ -2,125 +2,159 @@ import Matter from 'matter-js';
 
 const MAX_PARTICLES = 200;
 const PARTICLE_RADIUS = 2;
+const OUT_OF_BOUNDS_MARGIN = 200;
+
+export interface LiquidParticle {
+  x: number;
+  y: number;
+  color: string;
+}
+
+interface InternalParticle {
+  body: Matter.Body;
+  color: string;
+  active: boolean;
+}
 
 /**
- * Pool-based particle system for liquid simulation.
- * Pre-allocates circle bodies and activates/deactivates them as needed.
+ * Manages a pool of circle physics bodies that simulate liquid particles.
+ * Particles do not collide with each other (same negative collision group)
+ * but do collide with glass wall bodies.
  */
 export class LiquidSystem {
-  private particles: Matter.Body[] = [];
-  private activeCount = 0;
-  private world: Matter.Composite;
+  private pool: InternalParticle[] = [];
+  private world: Matter.World;
 
-  constructor(world: Matter.Composite) {
+  /**
+   * @param world - The Matter.js world (engine.world) to add particle bodies to.
+   */
+  constructor(world: Matter.World) {
     this.world = world;
+  }
 
-    // Pre-allocate particle pool
-    for (let i = 0; i < MAX_PARTICLES; i++) {
-      const body = Matter.Bodies.circle(-100, -100, PARTICLE_RADIUS, {
-        restitution: 0.3,
-        friction: 0.05,
-        density: 0.001,
-        collisionFilter: { group: -1 },
-        label: 'liquid-particle',
-        isSleeping: true,
-      });
-      this.particles.push(body);
-      Matter.Composite.add(world, body);
+  /**
+   * Emit particles at the given position.
+   * @param x - Spawn X position.
+   * @param y - Spawn Y position.
+   * @param color - Hex color string for the particle.
+   * @param rate - Number of particles to emit this call.
+   */
+  pour(x: number, y: number, color: string, rate: number): void {
+    for (let i = 0; i < rate; i++) {
+      if (this.getParticleCount() >= MAX_PARTICLES) return;
+
+      // Try to recycle an inactive particle
+      const recycled = this.pool.find((p) => !p.active);
+      if (recycled) {
+        Matter.Body.setPosition(recycled.body, {
+          x: x + (Math.random() - 0.5) * 4,
+          y: y + (Math.random() - 0.5) * 4,
+        });
+        Matter.Body.setVelocity(recycled.body, { x: 0, y: 0 });
+        recycled.color = color;
+        recycled.active = true;
+        continue;
+      }
+
+      // Create new particle
+      const body = Matter.Bodies.circle(
+        x + (Math.random() - 0.5) * 4,
+        y + (Math.random() - 0.5) * 4,
+        PARTICLE_RADIUS,
+        {
+          restitution: 0.3,
+          friction: 0.05,
+          density: 0.001,
+          collisionFilter: {
+            group: -1, // Negative group means no inter-particle collision
+          },
+          label: 'liquid-particle',
+        },
+      );
+
+      Matter.Composite.add(this.world, body);
+      this.pool.push({ body, color, active: true });
     }
   }
 
   /**
-   * Pour particles from (x, y) with a given velocity and count.
-   * Activates sleeping particles from the pool.
+   * Apply a force to all active particles.
    */
-  pour(
-    x: number,
-    y: number,
-    velocityX: number,
-    velocityY: number,
-    count: number,
-  ): void {
-    for (let i = 0; i < count && this.activeCount < MAX_PARTICLES; i++) {
-      const particle = this.particles[this.activeCount];
-      Matter.Body.setPosition(particle, {
-        x: x + (Math.random() - 0.5) * 4,
-        y: y + (Math.random() - 0.5) * 2,
-      });
-      Matter.Body.setVelocity(particle, {
-        x: velocityX + (Math.random() - 0.5) * 0.5,
-        y: velocityY,
-      });
-      Matter.Sleeping.set(particle, false);
-      this.activeCount++;
-    }
-  }
-
-  /** Apply a force to all active particles (e.g., for beat reactivity). */
-  applyForce(forceX: number, forceY: number): void {
-    for (let i = 0; i < this.activeCount; i++) {
-      Matter.Body.applyForce(this.particles[i], this.particles[i].position, {
-        x: forceX,
-        y: forceY,
-      });
-    }
-  }
-
-  /** Get positions of all active particles for rendering. */
-  getActiveParticles(): { x: number; y: number }[] {
-    const result: { x: number; y: number }[] = [];
-    for (let i = 0; i < this.activeCount; i++) {
-      result.push({
-        x: this.particles[i].position.x,
-        y: this.particles[i].position.y,
-      });
-    }
-    return result;
-  }
-
-  /** Update particle states, deactivate particles that fall too far. */
-  update(maxY: number): void {
-    for (let i = this.activeCount - 1; i >= 0; i--) {
-      if (this.particles[i].position.y > maxY + 50) {
-        // Swap with last active and deactivate
-        this.deactivateParticle(i);
+  applyForce(fx: number, fy: number): void {
+    for (const p of this.pool) {
+      if (p.active) {
+        Matter.Body.applyForce(p.body, p.body.position, { x: fx, y: fy });
       }
     }
   }
 
-  private deactivateParticle(index: number): void {
-    if (index >= this.activeCount) return;
-
-    const particle = this.particles[index];
-    const lastActive = this.particles[this.activeCount - 1];
-
-    // Swap
-    this.particles[index] = lastActive;
-    this.particles[this.activeCount - 1] = particle;
-
-    // Deactivate
-    Matter.Body.setPosition(particle, { x: -100, y: -100 });
-    Matter.Body.setVelocity(particle, { x: 0, y: 0 });
-    Matter.Sleeping.set(particle, true);
-    this.activeCount--;
+  /**
+   * Return position and color data for all active particles.
+   */
+  getActiveParticles(): LiquidParticle[] {
+    const result: LiquidParticle[] = [];
+    for (const p of this.pool) {
+      if (p.active) {
+        result.push({
+          x: p.body.position.x,
+          y: p.body.position.y,
+          color: p.color,
+        });
+      }
+    }
+    return result;
   }
 
-  getActiveCount(): number {
-    return this.activeCount;
+  /**
+   * Recycle particles that have fallen far out of bounds.
+   */
+  update(): void {
+    for (const p of this.pool) {
+      if (!p.active) continue;
+      const pos = p.body.position;
+      if (
+        pos.y > OUT_OF_BOUNDS_MARGIN * 5 ||
+        pos.y < -OUT_OF_BOUNDS_MARGIN ||
+        pos.x < -OUT_OF_BOUNDS_MARGIN ||
+        pos.x > OUT_OF_BOUNDS_MARGIN * 10
+      ) {
+        p.active = false;
+        // Park far off-screen
+        Matter.Body.setPosition(p.body, { x: -9999, y: -9999 });
+        Matter.Body.setVelocity(p.body, { x: 0, y: 0 });
+      }
+    }
   }
 
-  /** Clear all active particles back to pool. */
+  /**
+   * Number of currently active (visible) particles.
+   */
+  getParticleCount(): number {
+    let count = 0;
+    for (const p of this.pool) {
+      if (p.active) count++;
+    }
+    return count;
+  }
+
+  /**
+   * Deactivate all particles.
+   */
   clear(): void {
-    while (this.activeCount > 0) {
-      this.deactivateParticle(this.activeCount - 1);
+    for (const p of this.pool) {
+      p.active = false;
+      Matter.Body.setPosition(p.body, { x: -9999, y: -9999 });
+      Matter.Body.setVelocity(p.body, { x: 0, y: 0 });
     }
   }
 
+  /**
+   * Remove all bodies from the world and release the pool.
+   */
   dispose(): void {
-    for (const p of this.particles) {
-      Matter.Composite.remove(this.world, p);
+    for (const p of this.pool) {
+      Matter.Composite.remove(this.world, p.body);
     }
-    this.particles = [];
-    this.activeCount = 0;
+    this.pool.length = 0;
   }
 }

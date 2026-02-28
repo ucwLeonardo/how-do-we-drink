@@ -1,143 +1,186 @@
-import type { Genre } from '../audio/types.js';
-
-export interface ColorPalette {
-  primary: number;
-  secondary: number;
-  accent: number;
-  background: number;
-  liquid: number;
+/**
+ * GenreStyler maps music genres to color palettes and smoothly
+ * transitions between them when the genre changes.
+ */
+export interface GenrePalette {
+  primary: string;
+  secondary: string;
+  accent: string;
+  background: string;
+  liquid: string;
 }
 
-/** Genre-specific color palettes (hex number format). */
-const GENRE_PALETTES: Record<Genre, ColorPalette> = {
-  jazz: {
-    primary: 0xd4a574,
-    secondary: 0x8b6914,
-    accent: 0xffd700,
-    background: 0x1a1a2e,
-    liquid: 0xd4a574,
+/** Parsed RGBA color for interpolation. */
+interface RGBA {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+const GENRE_PALETTES: Record<string, GenrePalette> = {
+  Jazz: {
+    primary: '#D4A574',
+    secondary: '#8B6914',
+    accent: '#FFD700',
+    background: '#1A0F0A',
+    liquid: '#D4A574',
   },
-  pop: {
-    primary: 0xff69b4,
-    secondary: 0xff1493,
-    accent: 0xffb6c1,
-    background: 0x2d1b3d,
-    liquid: 0xcddc39,
+  Pop: {
+    primary: '#FF69B4',
+    secondary: '#00CED1',
+    accent: '#FFD700',
+    background: '#1A0A1A',
+    liquid: '#F5F5DC',
   },
-  rock: {
-    primary: 0xb22222,
-    secondary: 0x8b0000,
-    accent: 0xff4500,
-    background: 0x1a0a0a,
-    liquid: 0xc68642,
+  Rock: {
+    primary: '#DC143C',
+    secondary: '#333333',
+    accent: '#FF4500',
+    background: '#0A0A0A',
+    liquid: '#3D1C02',
   },
-  reggae: {
-    primary: 0x228b22,
-    secondary: 0xffd700,
-    accent: 0xff4500,
-    background: 0x0a1a0a,
-    liquid: 0xc8e6c9,
+  Reggae: {
+    primary: '#00A86B',
+    secondary: '#FFD700',
+    accent: '#FF4500',
+    background: '#0A1A0A',
+    liquid: '#E8F4FD',
   },
-  electronic: {
-    primary: 0x00bfff,
-    secondary: 0x7b68ee,
-    accent: 0x00ff7f,
-    background: 0x0a0a2e,
-    liquid: 0x3e2723,
+  Electronic: {
+    primary: '#00FFFF',
+    secondary: '#FF00FF',
+    accent: '#7B68EE',
+    background: '#0A0A1A',
+    liquid: '#3C1503',
   },
-  classical: {
-    primary: 0xdeb887,
-    secondary: 0xd2b48c,
-    accent: 0xfaebd7,
-    background: 0x1a1a1a,
-    liquid: 0x795548,
+  Classical: {
+    primary: '#DAA520',
+    secondary: '#8B7355',
+    accent: '#FFFFF0',
+    background: '#1A1A0A',
+    liquid: '#6F4E37',
+  },
+  'Pop/Indie': {
+    primary: '#FF69B4',
+    secondary: '#87CEEB',
+    accent: '#FFB6C1',
+    background: '#1A0A15',
+    liquid: '#FFF8E7',
+  },
+  'Rock alt': {
+    primary: '#B22222',
+    secondary: '#2F4F4F',
+    accent: '#FF6347',
+    background: '#0A0A0A',
+    liquid: '#3C1503',
   },
 };
 
-/**
- * Manages smooth genre-based palette transitions.
- * Lerps between palettes over 2 seconds with cubic ease-out.
- */
+const DEFAULT_PALETTE: GenrePalette = {
+  primary: '#CCCCCC',
+  secondary: '#666666',
+  accent: '#FFFFFF',
+  background: '#111111',
+  liquid: '#AAAAAA',
+};
+
+/** Transition duration in seconds. */
+const TRANSITION_DURATION = 2.0;
+
+function parseHex(hex: string): RGBA {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.substring(0, 2), 16);
+  const g = parseInt(clean.substring(2, 4), 16);
+  const b = parseInt(clean.substring(4, 6), 16);
+  return { r, g, b, a: 1 };
+}
+
+function lerpColor(a: RGBA, b: RGBA, t: number): RGBA {
+  return {
+    r: Math.round(a.r + (b.r - a.r) * t),
+    g: Math.round(a.g + (b.g - a.g) * t),
+    b: Math.round(a.b + (b.b - a.b) * t),
+    a: a.a + (b.a - a.a) * t,
+  };
+}
+
+function rgbaToHex(c: RGBA): string {
+  const r = c.r.toString(16).padStart(2, '0');
+  const g = c.g.toString(16).padStart(2, '0');
+  const b = c.b.toString(16).padStart(2, '0');
+  return `#${r}${g}${b}`;
+}
+
+function lerpPalette(from: GenrePalette, to: GenrePalette, t: number): GenrePalette {
+  const clamped = Math.max(0, Math.min(1, t));
+  return {
+    primary: rgbaToHex(lerpColor(parseHex(from.primary), parseHex(to.primary), clamped)),
+    secondary: rgbaToHex(lerpColor(parseHex(from.secondary), parseHex(to.secondary), clamped)),
+    accent: rgbaToHex(lerpColor(parseHex(from.accent), parseHex(to.accent), clamped)),
+    background: rgbaToHex(lerpColor(parseHex(from.background), parseHex(to.background), clamped)),
+    liquid: rgbaToHex(lerpColor(parseHex(from.liquid), parseHex(to.liquid), clamped)),
+  };
+}
+
 export class GenreStyler {
-  private currentPalette: ColorPalette;
-  private targetPalette: ColorPalette;
-  private transitionProgress = 1;
-  private readonly transitionDuration = 2; // seconds
-  private currentGenre: Genre = 'jazz';
+  private currentGenre: string = '';
+  private fromPalette: GenrePalette = DEFAULT_PALETTE;
+  private targetPalette: GenrePalette = DEFAULT_PALETTE;
+  private transitionProgress: number = 1.0; // 1.0 = fully transitioned
+  private _currentPalette: GenrePalette = DEFAULT_PALETTE;
 
-  constructor(initialGenre: Genre = 'jazz') {
-    this.currentPalette = { ...GENRE_PALETTES[initialGenre] };
-    this.targetPalette = { ...GENRE_PALETTES[initialGenre] };
-    this.currentGenre = initialGenre;
-  }
+  /**
+   * Set the active genre. Triggers a smooth transition from the current palette.
+   */
+  setGenre(genre: string): void {
+    if (genre === this.currentGenre) return;
 
-  /** Begin transitioning to a new genre palette. */
-  setGenre(genre: Genre): void {
-    if (genre === this.currentGenre && this.transitionProgress >= 1) return;
-
-    // Snapshot current interpolated state as the "from" palette
-    this.currentPalette = this.getInterpolatedPalette();
-    this.targetPalette = { ...GENRE_PALETTES[genre] };
-    this.transitionProgress = 0;
     this.currentGenre = genre;
+    this.fromPalette = { ...this._currentPalette };
+    this.targetPalette = GENRE_PALETTES[genre] ?? DEFAULT_PALETTE;
+    this.transitionProgress = 0;
   }
 
-  /** Update the transition. dt in seconds. */
+  /**
+   * Update the palette interpolation. Call once per frame.
+   * @param dt - Delta time in seconds
+   */
   update(dt: number): void {
-    if (this.transitionProgress >= 1) return;
+    if (this.transitionProgress >= 1.0) return;
 
-    this.transitionProgress = Math.min(
-      1,
-      this.transitionProgress + dt / this.transitionDuration,
-    );
+    this.transitionProgress = Math.min(1.0, this.transitionProgress + dt / TRANSITION_DURATION);
+
+    // Use a smooth ease-out curve for more pleasant transitions
+    const eased = 1 - Math.pow(1 - this.transitionProgress, 3);
+    this._currentPalette = lerpPalette(this.fromPalette, this.targetPalette, eased);
   }
 
-  /** Get the current interpolated palette. */
-  getCurrentPalette(): ColorPalette {
-    if (this.transitionProgress >= 1) {
-      return { ...this.targetPalette };
-    }
-    return this.getInterpolatedPalette();
+  /**
+   * Get the current (possibly interpolated) palette.
+   */
+  getCurrentPalette(): GenrePalette {
+    return this._currentPalette;
   }
 
-  /** Cubic ease-out for smooth deceleration. */
-  private easeOutCubic(t: number): number {
-    return 1 - Math.pow(1 - t, 3);
+  /**
+   * Get the static palette for a genre without affecting state.
+   */
+  static getPaletteForGenre(genre: string): GenrePalette {
+    return GENRE_PALETTES[genre] ?? DEFAULT_PALETTE;
   }
 
-  private getInterpolatedPalette(): ColorPalette {
-    const t = this.easeOutCubic(this.transitionProgress);
-    return {
-      primary: this.lerpColor(this.currentPalette.primary, this.targetPalette.primary, t),
-      secondary: this.lerpColor(this.currentPalette.secondary, this.targetPalette.secondary, t),
-      accent: this.lerpColor(this.currentPalette.accent, this.targetPalette.accent, t),
-      background: this.lerpColor(this.currentPalette.background, this.targetPalette.background, t),
-      liquid: this.lerpColor(this.currentPalette.liquid, this.targetPalette.liquid, t),
-    };
+  /**
+   * Whether the styler is currently transitioning between palettes.
+   */
+  get isTransitioning(): boolean {
+    return this.transitionProgress < 1.0;
   }
 
-  /** Linearly interpolate between two hex colors. */
-  private lerpColor(a: number, b: number, t: number): number {
-    const ar = (a >> 16) & 0xff;
-    const ag = (a >> 8) & 0xff;
-    const ab = a & 0xff;
-    const br = (b >> 16) & 0xff;
-    const bg = (b >> 8) & 0xff;
-    const bb = b & 0xff;
-
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const blue = Math.round(ab + (bb - ab) * t);
-
-    return (r << 16) | (g << 8) | blue;
-  }
-
-  getGenre(): Genre {
+  /**
+   * Get the currently active genre string.
+   */
+  get genre(): string {
     return this.currentGenre;
-  }
-
-  /** Get a specific genre palette without transitioning. */
-  static getPalette(genre: Genre): ColorPalette {
-    return { ...GENRE_PALETTES[genre] };
   }
 }

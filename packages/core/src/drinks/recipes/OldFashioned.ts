@@ -1,40 +1,46 @@
-import type { DrinkRecipe } from '../DrinkRecipe.js';
+import type { DrinkRecipe } from '../DrinkRecipe';
 
-/** Old Fashioned - paired with Jazz genre. */
 export const OldFashioned: DrinkRecipe = {
   name: 'Old Fashioned',
-  genre: 'jazz',
   glass: 'rocks',
-  liquidColor: 0xd4a574,
-  garnishType: 'orange-peel',
-  description: 'A timeless whiskey cocktail with bitters and sugar.',
+  genre: 'Jazz',
+  garnish: 'orange peel',
   steps: [
-    { type: 'set-glass', duration: 1, label: 'Place rocks glass' },
-    { type: 'add-sugar', duration: 1.5, label: 'Add sugar cube' },
+    {
+      type: 'add-sugar',
+      duration: 1.0,
+      ingredient: 'sugar cube',
+      description: 'Drop a sugar cube into the glass',
+    },
     {
       type: 'muddle',
-      duration: 2,
-      label: 'Muddle sugar with bitters',
-      params: { tool: 'muddler' },
+      duration: 2.0,
+      tool: 'muddler',
+      description: 'Muddle the sugar with a few dashes of bitters',
     },
-    { type: 'add-ice', duration: 1, label: 'Add large ice cube' },
     {
-      type: 'pour-spirit',
+      type: 'add-ice',
+      duration: 1.5,
+      description: 'Add a large ice cube',
+    },
+    {
+      type: 'pour',
       duration: 2.5,
-      label: 'Pour bourbon',
-      params: { bottle: 'whiskey', amount: 60 },
+      ingredient: 'whiskey',
+      liquidColor: '#D4A574',
+      description: 'Pour bourbon whiskey over the ice',
     },
     {
       type: 'stir',
-      duration: 3,
-      label: 'Stir gently',
-      params: { tool: 'bar-spoon' },
+      duration: 3.0,
+      tool: 'bar spoon',
+      description: 'Stir gently to combine',
     },
     {
       type: 'garnish',
-      duration: 1.5,
-      label: 'Express orange peel',
-      params: { garnish: 'orange-peel' },
+      duration: 1.0,
+      ingredient: 'orange peel',
+      description: 'Express an orange peel and drop it in',
     },
   ],
 };

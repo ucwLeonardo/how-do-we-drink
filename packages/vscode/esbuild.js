@@ -1,32 +1,50 @@
 const esbuild = require('esbuild');
 
+const production = process.argv.includes('--production');
 const watch = process.argv.includes('--watch');
 
-/** @type {import('esbuild').BuildOptions} */
-const config = {
-  entryPoints: ['./src/extension.ts'],
-  bundle: true,
-  outfile: './dist/extension.js',
-  external: ['vscode'],
-  format: 'cjs',
-  platform: 'node',
-  target: 'node18',
-  sourcemap: true,
-  minify: false,
+const esbuildProblemMatcherPlugin = {
+  name: 'esbuild-problem-matcher',
+  setup(build) {
+    build.onStart(() => {
+      console.log('[watch] build started');
+    });
+    build.onEnd((result) => {
+      result.errors.forEach(({ text, location }) => {
+        console.error(`✘ [ERROR] ${text}`);
+        if (location) {
+          console.error(`    ${location.file}:${location.line}:${location.column}:`);
+        }
+      });
+      console.log('[watch] build finished');
+    });
+  },
 };
 
 async function main() {
+  const ctx = await esbuild.context({
+    entryPoints: ['src/extension.ts'],
+    bundle: true,
+    format: 'cjs',
+    minify: production,
+    sourcemap: !production,
+    sourcesContent: false,
+    platform: 'node',
+    outfile: 'dist/extension.js',
+    external: ['vscode'],
+    logLevel: 'silent',
+    plugins: [esbuildProblemMatcherPlugin],
+  });
+
   if (watch) {
-    const ctx = await esbuild.context(config);
     await ctx.watch();
-    console.log('[esbuild] Watching for changes...');
   } else {
-    await esbuild.build(config);
-    console.log('[esbuild] Build complete.');
+    await ctx.rebuild();
+    await ctx.dispose();
   }
 }
 
-main().catch((err) => {
-  console.error(err);
+main().catch((e) => {
+  console.error(e);
   process.exit(1);
 });

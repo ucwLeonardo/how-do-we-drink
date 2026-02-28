@@ -1,68 +1,43 @@
-import type { PlatformBridge } from './PlatformBridge.js';
-
-/** Shape of the preload API exposed on window.beatbrew */
-interface BeatBrewPreloadAPI {
-  getDesktopAudioStream(): Promise<MediaStream>;
-  onMessage(handler: (message: any) => void): void;
-  postMessage(message: unknown): void;
-}
+import type { PlatformBridge } from './PlatformBridge';
 
 declare global {
   interface Window {
-    beatbrew?: BeatBrewPreloadAPI;
+    beatbrew?: {
+      getAudioStream(): Promise<MediaStream>;
+      postMessage(message: unknown): void;
+      onMessage(handler: (message: unknown) => void): void;
+    };
   }
 }
 
 /**
- * Electron platform bridge.
- * Uses the window.beatbrew preload API for desktop audio capture,
- * with a fallback to microphone input.
+ * Platform bridge for the Electron desktop app.
+ * Uses the preload-exposed window.beatbrew API.
  */
 export class ElectronBridge implements PlatformBridge {
-  private messageHandlers: Array<(message: any) => void> = [];
-
-  async getAudioStream(): Promise<{ audioCtx: AudioContext; source: AudioNode }> {
-    const audioCtx = new AudioContext();
-
-    // Try desktop audio capture via preload API
-    if (window.beatbrew) {
+  async getAudioStream(): Promise<MediaStream> {
+    // Try system audio via preload API
+    if (window.beatbrew?.getAudioStream) {
       try {
-        const stream = await window.beatbrew.getDesktopAudioStream();
-        const source = audioCtx.createMediaStreamSource(stream);
-        return { audioCtx, source };
-      } catch (err) {
-        console.warn('[ElectronBridge] Desktop audio failed, falling back to mic:', err);
+        return await window.beatbrew.getAudioStream();
+      } catch {
+        // Fall through to mic
       }
     }
 
-    // Fallback: microphone
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
-    const source = audioCtx.createMediaStreamSource(stream);
-    return { audioCtx, source };
+    // Fallback to microphone
+    return navigator.mediaDevices.getUserMedia({ audio: true });
   }
 
   getContainerElement(): HTMLElement {
-    const el = document.getElementById('app');
-    if (!el) throw new Error('Container element #app not found');
-    return el;
+    return document.getElementById('app')!;
   }
 
   postMessage(message: unknown): void {
-    if (window.beatbrew) {
-      window.beatbrew.postMessage(message);
-    }
+    window.beatbrew?.postMessage?.(message);
   }
 
-  onMessage(handler: (message: any) => void): void {
-    this.messageHandlers.push(handler);
-    if (window.beatbrew) {
-      window.beatbrew.onMessage(handler);
-    }
+  onMessage(handler: (message: unknown) => void): void {
+    window.beatbrew?.onMessage?.(handler);
   }
 }

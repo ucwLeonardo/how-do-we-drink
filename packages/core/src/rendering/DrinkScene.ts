@@ -1,102 +1,146 @@
 import { Container, Sprite } from 'pixi.js';
-import { createTextureFromSprite } from '../sprites/SpriteAtlas.js';
-import type { SpriteData } from '../sprites/SpriteData.js';
-import { MetaballRenderer } from './MetaballRenderer.js';
+import type { SpriteData } from '../sprites/SpriteData';
+import { createTextureFromSprite } from '../sprites/SpriteAtlas';
+import type { LiquidParticle } from '../physics/LiquidSystem';
+import { MetaballRenderer } from './MetaballRenderer';
+import type { Application } from 'pixi.js';
 
 /**
- * Renders the drink: glass sprite, metaball-based liquid, and garnish.
- * Supports bounce, shake, and liquid update for beat reactivity.
+ * Manages the visual representation of the drink: glass sprite, liquid, and garnish.
  */
 export class DrinkScene {
-  private container: Container;
+  private layer: Container | null = null;
   private glassSprite: Sprite | null = null;
   private garnishSprite: Sprite | null = null;
-  private metaball: MetaballRenderer;
-  private bounceOffset = 0;
-  private shakeOffset = 0;
+  private metaball: MetaballRenderer | null = null;
+  private glassContainer: Container;
 
-  constructor(parent: Container, sceneWidth: number, sceneHeight: number) {
-    this.container = new Container();
-    this.container.label = 'drink-scene';
-    parent.addChild(this.container);
-
-    this.metaball = new MetaballRenderer(sceneWidth, sceneHeight);
+  constructor() {
+    this.glassContainer = new Container();
   }
 
-  /** Initialize the metaball renderer (requires PixiJS app to be ready). */
-  async init(app: import('pixi.js').Application): Promise<void> {
-    await this.metaball.init(app);
-    const metaSprite = this.metaball.getSprite();
-    if (metaSprite) {
-      this.container.addChildAt(metaSprite, 0);
-    }
+  /**
+   * Initialize the drink scene.
+   * @param layer - The Container to draw into (the "drink" layer).
+   * @param app - The PixiJS Application (needed for MetaballRenderer).
+   */
+  init(layer: Container, app: Application): void {
+    this.layer = layer;
+    this.layer.addChild(this.glassContainer);
+
+    this.metaball = new MetaballRenderer();
+    this.metaball.init(app, app.screen.width, app.screen.height);
+    // Add the metaball sprite behind the glass
+    this.glassContainer.addChildAt(this.metaball.getSprite(), 0);
   }
 
-  /** Set the glass sprite from SpriteData. */
-  setGlass(name: string, data: SpriteData, scale = 3): void {
+  /**
+   * Set the glass sprite from pixel-art SpriteData.
+   * @param spriteData - The pixel art data for the glass.
+   * @param x - X position to place the glass.
+   * @param y - Y position to place the glass.
+   */
+  setGlass(spriteData: SpriteData, x: number, y: number): void {
     if (this.glassSprite) {
-      this.container.removeChild(this.glassSprite);
+      this.glassContainer.removeChild(this.glassSprite);
       this.glassSprite.destroy();
     }
-    const texture = createTextureFromSprite(name, data);
+
+    const texture = createTextureFromSprite('glass-current', spriteData);
     this.glassSprite = new Sprite(texture);
-    this.glassSprite.scale.set(scale);
-    this.glassSprite.anchor.set(0.5, 1);
-    this.container.addChild(this.glassSprite);
+    this.glassSprite.anchor.set(0.5, 0.5);
+    this.glassSprite.x = x;
+    this.glassSprite.y = y;
+    // Scale up pixel art
+    this.glassSprite.scale.set(3, 3);
+
+    this.glassContainer.addChild(this.glassSprite);
   }
 
-  /** Set the garnish sprite from SpriteData. */
-  setGarnish(name: string, data: SpriteData, offsetX = 0, offsetY = 0, scale = 2): void {
+  /**
+   * Update liquid rendering from physics particle data.
+   */
+  updateLiquid(particles: LiquidParticle[]): void {
+    if (this.metaball) {
+      this.metaball.render(particles);
+    }
+  }
+
+  /**
+   * Set or remove a garnish sprite on the glass.
+   * @param spriteData - Garnish sprite data, or null to remove.
+   * @param offsetX - Horizontal offset from glass center.
+   * @param offsetY - Vertical offset from glass center.
+   */
+  setGarnish(
+    spriteData: SpriteData | null,
+    offsetX = 0,
+    offsetY = 0,
+  ): void {
     if (this.garnishSprite) {
-      this.container.removeChild(this.garnishSprite);
+      this.glassContainer.removeChild(this.garnishSprite);
       this.garnishSprite.destroy();
+      this.garnishSprite = null;
     }
-    const texture = createTextureFromSprite(name, data);
+
+    if (!spriteData || !this.glassSprite) return;
+
+    const texture = createTextureFromSprite('garnish-current', spriteData);
     this.garnishSprite = new Sprite(texture);
-    this.garnishSprite.scale.set(scale);
-    this.garnishSprite.anchor.set(0.5);
-    this.garnishSprite.position.set(offsetX, offsetY);
-    this.container.addChild(this.garnishSprite);
+    this.garnishSprite.anchor.set(0.5, 0.5);
+    this.garnishSprite.x = this.glassSprite.x + offsetX;
+    this.garnishSprite.y = this.glassSprite.y + offsetY;
+    this.garnishSprite.scale.set(3, 3);
+
+    this.glassContainer.addChild(this.garnishSprite);
   }
 
-  /** Set vertical bounce offset (beat reactive). */
-  setBounce(offset: number): void {
-    this.bounceOffset = offset;
-    this.container.y = offset;
+  /**
+   * Apply a vertical bounce offset (e.g., on beat).
+   */
+  setBounce(offsetY: number): void {
+    this.glassContainer.y = offsetY;
   }
 
-  /** Set horizontal shake offset (beat reactive). */
+  /**
+   * Apply a horizontal shake effect.
+   */
   setShake(intensity: number): void {
-    this.shakeOffset = intensity;
-    this.container.x = Math.sin(performance.now() * 0.1) * intensity;
+    this.glassContainer.x = (Math.random() - 0.5) * intensity * 2;
   }
 
-  /** Update liquid particle positions for metaball rendering. */
-  updateLiquid(particles: { x: number; y: number }[], color: number): void {
-    this.metaball.render(particles, color);
-  }
-
-  /** Get the glass position in scene coordinates. */
+  /**
+   * Get the current glass position in scene coordinates.
+   */
   getGlassPosition(): { x: number; y: number } {
-    if (this.glassSprite) {
-      return { x: this.glassSprite.x, y: this.glassSprite.y };
-    }
-    return { x: 0, y: 0 };
+    if (!this.glassSprite) return { x: 0, y: 0 };
+    return { x: this.glassSprite.x, y: this.glassSprite.y };
   }
 
-  /** Set the glass position. */
+  /**
+   * Move the glass to a new position.
+   */
   setGlassPosition(x: number, y: number): void {
     if (this.glassSprite) {
-      this.glassSprite.position.set(x, y);
+      this.glassSprite.x = x;
+      this.glassSprite.y = y;
+    }
+    if (this.garnishSprite && this.glassSprite) {
+      // Maintain relative offset
+      const dx = x - this.glassSprite.x;
+      const dy = y - this.glassSprite.y;
+      this.garnishSprite.x += dx;
+      this.garnishSprite.y += dy;
     }
   }
 
-  getContainer(): Container {
-    return this.container;
-  }
-
+  /**
+   * Clean up resources.
+   */
   dispose(): void {
-    this.metaball.dispose();
-    this.container.destroy({ children: true });
+    this.metaball?.dispose();
+    this.glassSprite?.destroy();
+    this.garnishSprite?.destroy();
+    this.glassContainer.destroy({ children: true });
   }
 }

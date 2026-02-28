@@ -1,7 +1,7 @@
 {
   "name": "how-do-we-drink-vscode",
   "displayName": "HowDoWeDrink",
-  "description": "Music-reactive cocktail & coffee pixel art animator for VS Code",
+  "description": "Music-reactive cocktail & coffee pixel art animator",
   "version": "0.1.0",
   "publisher": "how-do-we-drink",
   "engines": {
@@ -19,20 +19,10 @@
           "name": "HowDoWeDrink"
         }
       ]
-    },
-    "commands": [
-      {
-        "command": "howDoWeDrink.start",
-        "title": "HowDoWeDrink: Start"
-      },
-      {
-        "command": "howDoWeDrink.stop",
-        "title": "HowDoWeDrink: Stop"
-      }
-    ]
+    }
   },
   "scripts": {
-    "build": "node esbuild.js && npm run build -w @how-do-we-drink/vscode-webview",
+    "build": "node esbuild.js",
     "watch": "node esbuild.js --watch"
   },
   "devDependencies": {

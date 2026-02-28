@@ -1,722 +1,965 @@
-import { EventEmitter } from 'eventemitter3';
-import type { Genre, AudioFeatures, BeatEvent, GenreResult } from '../audio/types.js';
-import { AudioBus } from '../audio/AudioBus.js';
-import { SceneManager } from '../rendering/SceneManager.js';
-import { TableScene } from '../rendering/TableScene.js';
-import { DrinkScene } from '../rendering/DrinkScene.js';
-import { ToolScene } from '../rendering/ToolScene.js';
-import { EffectsScene } from '../rendering/EffectsScene.js';
-import { BeatEffects } from '../rendering/BeatEffects.js';
-import { UILayer } from '../rendering/UILayer.js';
-import { PhysicsWorld } from '../physics/PhysicsWorld.js';
-import { GlassBody } from '../physics/GlassBody.js';
-import { LiquidSystem } from '../physics/LiquidSystem.js';
-import { SpillDetector } from '../physics/SpillDetector.js';
-import { BeatReactor } from '../reactivity/BeatReactor.js';
-import { GenreStyler } from '../reactivity/GenreStyler.js';
-import { IntensityTracker } from '../reactivity/IntensityTracker.js';
-import { DragManager } from '../interaction/DragManager.js';
-import { DrinkInteraction } from '../interaction/DrinkInteraction.js';
-import { DrinkTimeline } from '../drinks/DrinkTimeline.js';
-import { executeStep } from '../drinks/StepExecutor.js';
-import type { StepCallbacks } from '../drinks/StepExecutor.js';
-import type { DrinkRecipe, RecipeStep, GlassType } from '../drinks/DrinkRecipe.js';
-import { selectDrink } from '../drinks/DrinkSelector.js';
-import { GameLoop } from './GameLoop.js';
-import { createInitialGameState } from './GameState.js';
-import type { GameState, GamePhase } from './GameState.js';
-import type { PlatformBridge } from '../platform/PlatformBridge.js';
+import EventEmitter from 'eventemitter3';
+import type gsap from 'gsap';
+
+import type { PlatformBridge } from '../platform/PlatformBridge';
+import type { DrinkRecipe, RecipeStep } from '../drinks/DrinkRecipe';
+import type { AudioFeatures, BeatEvent, GenreResult } from '../audio/types';
+
+import { AudioBus } from '../audio/AudioBus';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import { LiquidSystem } from '../physics/LiquidSystem';
+import { GlassBody } from '../physics/GlassBody';
+import { SpillDetector } from '../physics/SpillDetector';
+import { SceneManager } from '../rendering/SceneManager';
+import { DrinkScene } from '../rendering/DrinkScene';
+import { TableScene } from '../rendering/TableScene';
+import { ToolScene } from '../rendering/ToolScene';
+import { EffectsScene } from '../rendering/EffectsScene';
+import { BeatEffects } from '../rendering/BeatEffects';
+import { UILayer } from '../rendering/UILayer';
+import { BeatReactor } from '../reactivity/BeatReactor';
+import { GenreStyler } from '../reactivity/GenreStyler';
+import { IntensityTracker } from '../reactivity/IntensityTracker';
+import { DragManager } from '../interaction/DragManager';
+import { DrinkInteraction } from '../interaction/DrinkInteraction';
+import { HitTester } from '../interaction/HitTester';
+import { selectDrink } from '../drinks/DrinkSelector';
+import { buildTimeline } from '../drinks/DrinkTimeline';
+import { executeStep } from '../drinks/StepExecutor';
+import { GameLoop } from './GameLoop';
+import { createInitialGameState } from './GameState';
+import type { GameState, GamePhase } from './GameState';
+
 import {
   SCENE_WIDTH,
   SCENE_HEIGHT,
   TABLE_HEIGHT,
   GLASS_Y_BASE,
-  GLASS_SCALE,
-  TOOL_SCALE,
-  POUR_RATE,
-} from './constants.js';
+  FILL_SPEED,
+  SPILL_THRESHOLD,
+  BEAT_THRESHOLD,
+} from './constants';
+
+// Sprite imports for glass mapping
 import {
   ROCKS_GLASS,
   MARTINI_GLASS,
+  TALL_GLASS,
   COFFEE_MUG,
   V60_DRIPPER,
-  TALL_GLASS,
   COUPE_GLASS,
-} from '../sprites/definitions/glassware.js';
-import {
-  SHAKER,
   MUDDLER,
   BAR_SPOON,
+  SHAKER,
   TAMPER,
-  MILK_JUG,
-  STEAM_WAND,
-} from '../sprites/definitions/tools.js';
-import {
+  WHISKEY_BOTTLE,
+  TEQUILA_BOTTLE,
+  RUM_BOTTLE,
+  VODKA_BOTTLE,
+  COFFEE_LIQUEUR_BOTTLE,
   ORANGE_PEEL,
   LIME_WHEEL,
   COFFEE_BEAN_GARNISH,
   MINT_SPRIG,
-} from '../sprites/definitions/garnishes.js';
-import type { SpriteData } from '../sprites/SpriteData.js';
+} from '../sprites/index';
 
-export interface GameControllerEvents {
+import type { GlassType } from '../drinks/DrinkRecipe';
+import type { SpriteData } from '../sprites/SpriteData';
+
+// ── Lookup tables ──────────────────────────────────────────────────────
+
+const GLASS_SPRITE_MAP: Record<GlassType, SpriteData> = {
+  rocks: ROCKS_GLASS,
+  martini: MARTINI_GLASS,
+  tall: TALL_GLASS,
+  mug: COFFEE_MUG,
+  v60: V60_DRIPPER,
+  coupe: COUPE_GLASS,
+};
+
+const GLASS_INNER_DIMENSIONS: Record<GlassType, { w: number; h: number }> = {
+  rocks: { w: 40, h: 50 },
+  martini: { w: 50, h: 40 },
+  tall: { w: 34, h: 70 },
+  mug: { w: 40, h: 45 },
+  v60: { w: 44, h: 50 },
+  coupe: { w: 46, h: 36 },
+};
+
+const TOOL_SPRITE_MAP: Record<string, SpriteData> = {
+  muddler: MUDDLER,
+  'bar spoon': BAR_SPOON,
+  shaker: SHAKER,
+  tamper: TAMPER,
+};
+
+const INGREDIENT_BOTTLE_MAP: Record<string, SpriteData> = {
+  whiskey: WHISKEY_BOTTLE,
+  tequila: TEQUILA_BOTTLE,
+  rum: RUM_BOTTLE,
+  vodka: VODKA_BOTTLE,
+  kahlua: COFFEE_LIQUEUR_BOTTLE,
+  'triple sec': VODKA_BOTTLE, // Reuse vodka bottle for triple sec
+  gin: VODKA_BOTTLE,
+};
+
+const GARNISH_SPRITE_MAP: Record<string, SpriteData> = {
+  'orange peel': ORANGE_PEEL,
+  'lime wheel': LIME_WHEEL,
+  'coffee beans': COFFEE_BEAN_GARNISH,
+  'mint sprig': MINT_SPRIG,
+};
+
+// ── Events ─────────────────────────────────────────────────────────────
+
+interface GameControllerEvents {
   'phase-change': (phase: GamePhase) => void;
-  'genre-change': (genre: Genre) => void;
+  'genre-change': (genre: string) => void;
   'drink-start': (recipe: DrinkRecipe) => void;
   'drink-complete': (recipe: DrinkRecipe) => void;
-  'step-start': (step: RecipeStep, index: number) => void;
-  'step-complete': (step: RecipeStep, index: number) => void;
+  'step-change': (step: RecipeStep, index: number) => void;
   'beat': (event: BeatEvent) => void;
-  'state-update': (state: GameState) => void;
+  'spill': (count: number) => void;
   'error': (error: Error) => void;
 }
 
-/** Map GlassType to sprite data. */
-function getGlassSprite(glass: GlassType): { name: string; data: SpriteData } {
-  switch (glass) {
-    case 'rocks': return { name: 'rocks-glass', data: ROCKS_GLASS };
-    case 'martini': return { name: 'martini-glass', data: MARTINI_GLASS };
-    case 'coffee-mug': return { name: 'coffee-mug', data: COFFEE_MUG };
-    case 'v60': return { name: 'v60-dripper', data: V60_DRIPPER };
-    case 'tall': return { name: 'tall-glass', data: TALL_GLASS };
-    case 'coupe': return { name: 'coupe-glass', data: COUPE_GLASS };
-    default: return { name: 'rocks-glass', data: ROCKS_GLASS };
-  }
-}
-
-/** Map tool name to sprite data. */
-function getToolSprite(tool: string): { name: string; data: SpriteData } {
-  switch (tool) {
-    case 'shaker': return { name: 'shaker', data: SHAKER };
-    case 'muddler': return { name: 'muddler', data: MUDDLER };
-    case 'bar-spoon': return { name: 'bar-spoon', data: BAR_SPOON };
-    case 'tamper': return { name: 'tamper', data: TAMPER };
-    case 'milk-jug': return { name: 'milk-jug', data: MILK_JUG };
-    case 'steam-wand': return { name: 'steam-wand', data: STEAM_WAND };
-    default: return { name: 'bar-spoon', data: BAR_SPOON };
-  }
-}
-
-/** Map garnish name to sprite data. */
-function getGarnishSprite(garnish: string): { name: string; data: SpriteData } {
-  switch (garnish) {
-    case 'orange-peel': return { name: 'orange-peel', data: ORANGE_PEEL };
-    case 'lime-wheel': return { name: 'lime-wheel', data: LIME_WHEEL };
-    case 'coffee-bean': return { name: 'coffee-bean-garnish', data: COFFEE_BEAN_GARNISH };
-    case 'mint-sprig': return { name: 'mint-sprig', data: MINT_SPRIG };
-    default: return { name: 'lime-wheel', data: LIME_WHEEL };
-  }
-}
+// ── Main controller ────────────────────────────────────────────────────
 
 /**
- * GameController -- the main orchestrator.
+ * GameController is the main orchestrator that wires together all systems:
  *
- * Coordinates audio analysis, physics, rendering, drink recipes,
- * beat reactivity, genre detection, user interaction, and platform messaging.
+ * - Audio analysis (AudioBus) -> beat detection, genre classification
+ * - Physics (PhysicsWorld, GlassBody, LiquidSystem, SpillDetector)
+ * - Rendering (SceneManager, DrinkScene, TableScene, ToolScene, EffectsScene, BeatEffects, UILayer)
+ * - Reactivity (BeatReactor, GenreStyler, IntensityTracker)
+ * - Interaction (DragManager, DrinkInteraction, HitTester)
+ * - Drinks (recipe selection, timeline building, step execution)
+ * - Game loop (rAF with dt capping)
  *
- * Usage:
- *   const gc = new GameController();
- *   await gc.init(containerElement, bridge);
- *   // ... gc will auto-manage from there
- *   gc.dispose();
+ * Lifecycle: init() -> (genre changes trigger drinks) -> dispose()
  */
 export class GameController extends EventEmitter<GameControllerEvents> {
-  // State
-  private state: GameState;
+  // ── State ──────────────────────────────────────────────────────────
+  private state: GameState = createInitialGameState();
 
-  // Subsystems
-  private gameLoop: GameLoop;
-  private sceneManager: SceneManager;
-  private audioBus: AudioBus;
-  private physicsWorld: PhysicsWorld;
+  // ── Platform ───────────────────────────────────────────────────────
+  private bridge: PlatformBridge | null = null;
+
+  // ── Audio ──────────────────────────────────────────────────────────
+  private audioBus: AudioBus | null = null;
+  private audioContext: AudioContext | null = null;
+
+  // ── Physics ────────────────────────────────────────────────────────
+  private physicsWorld: PhysicsWorld | null = null;
   private liquidSystem: LiquidSystem | null = null;
   private glassBody: GlassBody | null = null;
-  private spillDetector: SpillDetector;
-  private beatReactor: BeatReactor;
-  private genreStyler: GenreStyler;
-  private intensityTracker: IntensityTracker;
-  private drinkTimeline: DrinkTimeline;
-  private dragManager: DragManager;
-  private drinkInteraction: DrinkInteraction;
+  private spillDetector: SpillDetector | null = null;
 
-  // Rendering scenes
-  private tableScene: TableScene | null = null;
+  // ── Rendering ──────────────────────────────────────────────────────
+  private sceneManager: SceneManager | null = null;
   private drinkScene: DrinkScene | null = null;
+  private tableScene: TableScene | null = null;
   private toolScene: ToolScene | null = null;
   private effectsScene: EffectsScene | null = null;
   private beatEffects: BeatEffects | null = null;
   private uiLayer: UILayer | null = null;
 
-  // Platform
-  private bridge: PlatformBridge | null = null;
+  // ── Reactivity ─────────────────────────────────────────────────────
+  private beatReactor: BeatReactor | null = null;
+  private genreStyler: GenreStyler | null = null;
+  private intensityTracker: IntensityTracker | null = null;
 
-  // Internal flags
-  private initialized = false;
-  private pouringActive = false;
-  private currentLiquidColor = 0xd4a574;
+  // ── Interaction ────────────────────────────────────────────────────
+  private dragManager: DragManager | null = null;
+  private drinkInteraction: DrinkInteraction | null = null;
+  private hitTester: HitTester | null = null;
 
-  constructor() {
-    super();
-    this.state = createInitialGameState();
-    this.gameLoop = new GameLoop();
-    this.sceneManager = new SceneManager();
-    this.audioBus = new AudioBus();
-    this.physicsWorld = new PhysicsWorld();
-    this.spillDetector = new SpillDetector();
-    this.beatReactor = new BeatReactor();
-    this.genreStyler = new GenreStyler();
-    this.intensityTracker = new IntensityTracker();
-    this.drinkTimeline = new DrinkTimeline();
-    this.dragManager = new DragManager();
-    this.drinkInteraction = new DrinkInteraction();
-  }
+  // ── Drink timeline ─────────────────────────────────────────────────
+  private drinkTimeline: gsap.core.Timeline | null = null;
+
+  // ── Game loop ──────────────────────────────────────────────────────
+  private gameLoop: GameLoop | null = null;
+
+  // ── Pour state ─────────────────────────────────────────────────────
+  private isPouringLiquid = false;
+  private currentPourColor = '#FFFFFF';
+  private pourX = 0;
+  private pourY = 0;
+
+  // ══════════════════════════════════════════════════════════════════════
+  // INITIALIZATION
+  // ══════════════════════════════════════════════════════════════════════
 
   /**
-   * Initialize all subsystems and start the game loop.
-   * @param container - DOM element to mount the PixiJS canvas into
-   * @param bridge - Platform-specific bridge for audio/messaging
+   * Initialize the entire game.
+   *
+   * @param container - DOM element to mount the PixiJS canvas into.
+   * @param bridge    - Platform bridge for audio/messaging.
    */
   async init(container: HTMLElement, bridge: PlatformBridge): Promise<void> {
-    if (this.initialized) return;
     this.bridge = bridge;
 
     try {
-      // 1. Initialize rendering
+      // 1. Scene manager (PixiJS application + layers)
+      this.sceneManager = new SceneManager();
       await this.sceneManager.init(container, SCENE_WIDTH, SCENE_HEIGHT);
       const app = this.sceneManager.getApp();
+      const width = this.sceneManager.getWidth();
+      const height = this.sceneManager.getHeight();
 
-      // 2. Create scene layers
-      this.tableScene = new TableScene(
-        this.sceneManager.getLayer('table'),
-        SCENE_WIDTH,
-        SCENE_HEIGHT,
-        TABLE_HEIGHT,
-      );
-      this.tableScene.addCoaster(SCENE_WIDTH / 2, SCENE_HEIGHT - TABLE_HEIGHT);
+      // 2. Physics
+      this.physicsWorld = new PhysicsWorld();
+      this.liquidSystem = new LiquidSystem(this.physicsWorld.getEngine().world);
+      this.spillDetector = new SpillDetector();
+      this.spillDetector.onSpill = (count) => {
+        this.emit('spill', count);
+      };
 
-      this.drinkScene = new DrinkScene(
-        this.sceneManager.getLayer('drink'),
-        SCENE_WIDTH,
-        SCENE_HEIGHT,
-      );
-      await this.drinkScene.init(app);
+      // 3. Glass body (initial rocks glass, will be swapped per recipe)
+      this.createGlassBody('rocks');
 
-      this.toolScene = new ToolScene(this.sceneManager.getLayer('tool'));
+      // 4. Rendering scenes
+      this.tableScene = new TableScene();
+      this.tableScene.init(this.sceneManager.getLayer('table'), width, height);
+      this.tableScene.addCoaster(width / 2);
 
-      this.effectsScene = new EffectsScene(this.sceneManager.getLayer('effects'));
+      this.drinkScene = new DrinkScene();
+      this.drinkScene.init(this.sceneManager.getLayer('drink'), app);
 
-      this.beatEffects = new BeatEffects(
-        this.sceneManager.getLayer('effects'),
-        SCENE_WIDTH,
-        SCENE_HEIGHT,
-      );
+      this.toolScene = new ToolScene();
+      this.toolScene.init(this.sceneManager.getLayer('tool'));
 
-      this.uiLayer = new UILayer(
-        this.sceneManager.getLayer('ui'),
-        SCENE_WIDTH,
-      );
+      this.effectsScene = new EffectsScene();
+      this.effectsScene.init(this.sceneManager.getLayer('effects'));
 
-      // 3. Initialize physics
-      this.liquidSystem = new LiquidSystem(this.physicsWorld.getWorld());
+      this.beatEffects = new BeatEffects();
+      this.beatEffects.init(this.sceneManager.getLayer('effects'), width, height);
 
-      // 4. Set up input
-      const canvas = this.sceneManager.getCanvas();
-      if (canvas) {
-        this.dragManager.attach(canvas);
-        this.drinkInteraction.attach(this.dragManager);
-      }
+      this.uiLayer = new UILayer();
+      this.uiLayer.init(this.sceneManager.getLayer('ui'), width);
 
-      // 5. Wire up audio events
-      this.wireAudioEvents();
+      // 5. Reactivity
+      this.beatReactor = new BeatReactor();
+      this.genreStyler = new GenreStyler();
+      this.intensityTracker = new IntensityTracker();
 
-      // 6. Wire up interaction events
-      this.wireInteractionEvents();
+      // 6. Interaction
+      this.dragManager = new DragManager();
+      this.dragManager.attach(app);
+      this.dragManager.setBounds({
+        minX: 0,
+        minY: 0,
+        maxX: width,
+        maxY: height,
+      });
 
-      // 7. Wire up drink timeline events
-      this.wireDrinkTimelineEvents();
+      this.drinkInteraction = new DrinkInteraction({ glassBaseY: GLASS_Y_BASE });
+      this.drinkInteraction.attach(this.dragManager);
+      this.drinkInteraction.on('auto-empty', this.handleAutoEmpty, this);
+      this.drinkInteraction.on('tilt-drink', this.handleTiltDrink, this);
+      this.drinkInteraction.on('tilt-end', this.handleTiltEnd, this);
 
-      // 8. Wire up platform messaging
-      this.wirePlatformMessages();
+      this.hitTester = new HitTester();
 
-      // 9. Start game loop
-      this.gameLoop.onUpdate((dt) => this.update(dt));
-      this.gameLoop.start();
+      // 7. Audio bus
+      this.audioBus = new AudioBus();
+      this.audioBus.on('beat', this.handleBeat, this);
+      this.audioBus.on('bpm', this.handleBpmUpdate, this);
+      this.audioBus.on('genre', this.handleGenreResult, this);
+      this.audioBus.on('features', this.handleFeatures, this);
 
-      // 10. Try to connect audio
-      this.setPhase('idle');
+      // Try to connect audio
       await this.connectAudio();
 
-      this.initialized = true;
+      // 8. Platform messaging
+      this.bridge.onMessage((msg) => this.handlePlatformMessage(msg));
+
+      // 9. Game loop
+      this.gameLoop = new GameLoop(this.update.bind(this));
+      this.gameLoop.start();
+
+      this.setPhase('idle');
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       this.emit('error', error);
-      console.error('[GameController] Init error:', error);
+      throw error;
     }
   }
 
-  // ---- Audio Connection ----
+  // ══════════════════════════════════════════════════════════════════════
+  // AUDIO CONNECTION
+  // ══════════════════════════════════════════════════════════════════════
 
   private async connectAudio(): Promise<void> {
-    if (!this.bridge) return;
+    if (!this.bridge || !this.audioBus) return;
 
     try {
-      const { audioCtx, source } = await this.bridge.getAudioStream();
-      await this.audioBus.start(audioCtx, source);
+      const stream = await this.bridge.getAudioStream();
+      this.audioContext = new AudioContext();
+      const source = this.audioContext.createMediaStreamSource(stream);
+      this.audioBus.start(this.audioContext, source);
       this.state.audioConnected = true;
-      this.setPhase('listening');
-    } catch (err) {
-      console.warn('[GameController] Audio connection failed:', err);
-      // Still functional without audio -- can use manual controls
+    } catch {
+      // Audio not available -- we'll operate in silent mode
       this.state.audioConnected = false;
     }
   }
 
-  // ---- Event Wiring ----
+  // ══════════════════════════════════════════════════════════════════════
+  // GLASS BODY MANAGEMENT
+  // ══════════════════════════════════════════════════════════════════════
 
-  private wireAudioEvents(): void {
-    this.audioBus.on('beat', (event: BeatEvent) => {
-      this.state.beatCount++;
-      this.beatReactor.onBeat(event.strength);
-      this.emit('beat', event);
-
-      // Splash liquid on beat
-      if (this.liquidSystem && this.state.phase === 'interactive') {
-        this.liquidSystem.applyForce(0, -this.beatReactor.liquidSplashForce);
-      }
-    });
-
-    this.audioBus.on('bpm', (bpm: number) => {
-      this.state.currentBpm = bpm;
-      this.uiLayer?.setBpm(bpm);
-    });
-
-    this.audioBus.on('genre', (result: GenreResult) => {
-      this.handleGenreChange(result.genre);
-    });
-
-    this.audioBus.on('features', (features: AudioFeatures) => {
-      this.beatReactor.setRms(features.rms);
-      this.intensityTracker.push(features.energy);
-      this.state.intensity = this.intensityTracker.getIntensity();
-    });
-  }
-
-  private wireInteractionEvents(): void {
-    this.drinkInteraction.on('tilt-drink', (angle: number) => {
-      if (this.drinkScene) {
-        // Rotate the glass container
-        this.drinkScene.getContainer().rotation = angle;
-      }
-    });
-
-    this.drinkInteraction.on('auto-empty', () => {
-      // Spill liquid when tilted too far
-      if (this.liquidSystem) {
-        this.liquidSystem.applyForce(0.005, -0.002);
-      }
-      this.effectsScene?.spawnSplash(
-        SCENE_WIDTH / 2,
-        GLASS_Y_BASE - 20,
-        3,
-      );
-    });
-
-    this.drinkInteraction.on('snap-back', () => {
-      if (this.drinkScene) {
-        this.drinkScene.getContainer().rotation = 0;
-      }
-    });
-  }
-
-  private wireDrinkTimelineEvents(): void {
-    this.drinkTimeline.onStepStart = (step: RecipeStep, index: number) => {
-      this.state.currentStepIndex = index;
-      this.emit('step-start', step, index);
-      this.executeCurrentStep(step);
-    };
-
-    this.drinkTimeline.onStepComplete = (step: RecipeStep, index: number) => {
-      this.emit('step-complete', step, index);
-
-      // Stop pouring between steps
-      this.pouringActive = false;
-    };
-
-    this.drinkTimeline.onComplete = () => {
-      const recipe = this.drinkTimeline.getRecipe();
-      if (recipe) {
-        this.emit('drink-complete', recipe);
-        this.state.drinkCount++;
-      }
-      this.toolScene?.hideTool();
-      this.setPhase('interactive');
-    };
-  }
-
-  private wirePlatformMessages(): void {
-    if (!this.bridge) return;
-
-    this.bridge.onMessage((msg: any) => {
-      if (!msg || !msg.type) return;
-
-      switch (msg.type) {
-        case 'set-genre':
-          if (msg.genre) this.setGenre(msg.genre);
-          break;
-        case 'simulate-beat':
-          this.simulateBeat(msg.strength ?? 0.8);
-          break;
-        case 'pause':
-          this.pause();
-          break;
-        case 'resume':
-          this.resume();
-          break;
-        case 'get-state':
-          this.bridge?.postMessage({ type: 'state', state: this.state });
-          break;
-      }
-    });
-  }
-
-  // ---- Genre Change ----
-
-  private handleGenreChange(genre: Genre): void {
-    if (genre === this.state.currentGenre && this.state.phase === 'playing') {
-      return; // Don't restart if same genre during playback
+  private createGlassBody(glassType: GlassType): void {
+    // Remove old glass body
+    if (this.glassBody && this.physicsWorld) {
+      this.physicsWorld.removeBody(this.glassBody.getComposite());
+      this.glassBody.dispose();
     }
 
-    this.state.currentGenre = genre;
-    this.genreStyler.setGenre(genre);
-    this.uiLayer?.setGenre(genre);
-    this.emit('genre-change', genre);
+    const dims = GLASS_INNER_DIMENSIONS[glassType];
+    const centerX = SCENE_WIDTH / 2;
+    const centerY = GLASS_Y_BASE - dims.h / 2;
 
-    // Select and start a new drink
-    const recipe = selectDrink(genre, this.state.lastDrinkName);
-    this.startDrink(recipe);
+    this.glassBody = new GlassBody(centerX, centerY, dims.w, dims.h);
+    this.physicsWorld!.addBody(this.glassBody.getComposite());
   }
 
-  // ---- Drink Recipe Execution ----
-
-  private startDrink(recipe: DrinkRecipe): void {
-    // Clean up previous
-    this.drinkTimeline.dispose();
-    this.liquidSystem?.clear();
-    this.toolScene?.hideTool();
-    this.effectsScene?.clearFoam();
-
-    this.state.currentRecipe = recipe;
-    this.state.lastDrinkName = recipe.name;
-    this.currentLiquidColor = recipe.liquidColor;
-    this.uiLayer?.setDrinkName(recipe.name);
-
-    this.setPhase('preparing');
-    this.emit('drink-start', recipe);
-
-    // Build and play timeline
-    this.drinkTimeline.build(recipe);
-    this.setPhase('playing');
-    this.drinkTimeline.play();
-  }
-
-  private executeCurrentStep(step: RecipeStep): void {
-    const callbacks = this.createStepCallbacks();
-    executeStep(step, callbacks);
-  }
-
-  private createStepCallbacks(): StepCallbacks {
-    const glassX = SCENE_WIDTH / 2;
-    const glassY = GLASS_Y_BASE;
-
-    return {
-      onSetGlass: (glass: GlassType) => {
-        const { name, data } = getGlassSprite(glass);
-        this.drinkScene?.setGlass(name, data, GLASS_SCALE);
-        this.drinkScene?.setGlassPosition(glassX, glassY);
-
-        // Set up physics glass body
-        if (this.glassBody) {
-          this.physicsWorld.removeBody(this.glassBody.getComposite());
-          this.glassBody.dispose();
-        }
-        const spriteHeight = data.length * GLASS_SCALE;
-        const spriteWidth = (data[0]?.length ?? 16) * GLASS_SCALE;
-        this.glassBody = new GlassBody(
-          glassX,
-          glassY - spriteHeight / 2,
-          spriteWidth,
-          spriteHeight,
-        );
-        this.physicsWorld.addBody(this.glassBody.getComposite());
-      },
-
-      onAddIce: () => {
-        this.effectsScene?.spawnSplash(glassX, glassY - 30, 3);
-      },
-
-      onPourSpirit: (_bottle: string, _amount: number) => {
-        this.pouringActive = true;
-      },
-
-      onPourMixer: (_mixer: string, _amount: number) => {
-        this.pouringActive = true;
-      },
-
-      onPourLiqueur: (_bottle: string, _amount: number) => {
-        this.pouringActive = true;
-      },
-
-      onMuddle: (tool: string) => {
-        const { name, data } = getToolSprite(tool);
-        this.toolScene?.showTool(name, data, glassX, glassY - 40, TOOL_SCALE);
-        this.toolScene?.animateMuddle(2);
-      },
-
-      onStir: (tool: string) => {
-        const { name, data } = getToolSprite(tool);
-        this.toolScene?.showTool(name, data, glassX, glassY - 20, TOOL_SCALE);
-        this.toolScene?.animateStir(3);
-      },
-
-      onShake: (tool: string) => {
-        const { name, data } = getToolSprite(tool);
-        this.toolScene?.showTool(name, data, glassX - 40, glassY - 60, TOOL_SCALE);
-        this.toolScene?.animateShake(2.5);
-      },
-
-      onStrain: () => {
-        this.pouringActive = true;
-        this.effectsScene?.spawnSplash(glassX, glassY - 30, 4);
-      },
-
-      onGarnish: (garnish: string) => {
-        const { name, data } = getGarnishSprite(garnish);
-        this.drinkScene?.setGarnish(
-          name,
-          data,
-          glassX + 15,
-          glassY - 50,
-          2,
-        );
-      },
-
-      onAddSugar: (_amount: number) => {
-        // Small visual effect for sugar
-        this.effectsScene?.spawnSplash(glassX, glassY - 25, 2);
-      },
-
-      onGrindCoffee: () => {
-        this.effectsScene?.spawnSteam(glassX, glassY - 80, 2);
-      },
-
-      onTamp: (_pressure: number) => {
-        const { name, data } = getToolSprite('tamper');
-        this.toolScene?.showTool(name, data, glassX, glassY - 30, TOOL_SCALE);
-        this.toolScene?.animateMuddle(1.5);
-      },
-
-      onBrewEspresso: (_time: number, _yieldMl: number) => {
-        this.pouringActive = true;
-        this.effectsScene?.spawnSteam(glassX, glassY - 60, 4);
-      },
-
-      onSteamMilk: (_temp: number) => {
-        const { name, data } = getToolSprite('steam-wand');
-        this.toolScene?.showTool(name, data, glassX + 30, glassY - 40, TOOL_SCALE);
-        this.effectsScene?.spawnSteam(glassX + 30, glassY - 50, 5);
-      },
-
-      onPourWater: (_amount: number, _pattern: string) => {
-        this.pouringActive = true;
-        this.effectsScene?.spawnSteam(glassX, glassY - 60, 2);
-      },
-
-      onBloom: (_waterAmount: number) => {
-        this.pouringActive = true;
-        this.effectsScene?.spawnSteam(glassX, glassY - 50, 3);
-      },
-
-      onLatteArt: (_pattern: string) => {
-        this.pouringActive = true;
-        const { name, data } = getToolSprite('milk-jug');
-        this.toolScene?.showTool(name, data, glassX + 10, glassY - 40, TOOL_SCALE);
-        this.toolScene?.animatePour(glassX, glassY - 20, 4);
-      },
-    };
-  }
-
-  // ---- Main Update Loop ----
+  // ══════════════════════════════════════════════════════════════════════
+  // MAIN UPDATE LOOP
+  // ══════════════════════════════════════════════════════════════════════
 
   private update(dt: number): void {
-    if (this.state.isPaused) return;
+    this.state.elapsedTime += dt;
 
-    this.state.elapsed += dt;
-    this.state.fps = this.gameLoop.getFps();
+    // 1. Physics step (expects milliseconds)
+    this.physicsWorld?.update(dt * 1000);
+    this.liquidSystem?.update();
 
-    // Update subsystems
-    this.beatReactor.update(dt);
-    this.genreStyler.update(dt);
-    this.physicsWorld.update(dt);
+    // 2. Beat reactor decay
+    this.beatReactor?.update(dt);
+
+    // 3. Genre styler palette transition
+    this.genreStyler?.update(dt);
+
+    // 4. Intensity tracker decay
+    this.intensityTracker?.update(dt);
+
+    // 5. Drink interaction snap-back
+    this.drinkInteraction?.update(dt);
+
+    // 6. Active pour: emit liquid particles
+    if (this.isPouringLiquid && this.liquidSystem) {
+      this.liquidSystem.pour(this.pourX, this.pourY, this.currentPourColor, 2);
+      this.state.fillLevel = Math.min(1, this.state.fillLevel + FILL_SPEED * dt);
+    }
+
+    // 7. Apply beat reactor to visuals
+    this.applyBeatReactivity();
+
+    // 8. Spill detection
+    this.detectSpills();
+
+    // 9. Update rendering scenes
+    this.updateRendering(dt);
+
+    // 10. Update UI
+    this.updateUI();
+  }
+
+  private applyBeatReactivity(): void {
+    if (!this.beatReactor) return;
+
+    // Glass bounce
+    this.drinkScene?.setBounce(this.beatReactor.bounceOffset);
+
+    // Glass shake
+    this.drinkScene?.setShake(this.beatReactor.shakeIntensity);
+
+    // Table vibration
+    this.tableScene?.setVibration(this.beatReactor.tableVibration);
+
+    // Beat flash on strong beats
+    if (this.beatReactor.colorPulse > 0.5) {
+      this.beatEffects?.flash(this.beatReactor.colorPulse);
+    }
+
+    // Color pulse with genre accent
+    if (this.beatReactor.colorPulse > 0.8) {
+      const palette = this.genreStyler?.getCurrentPalette();
+      if (palette) {
+        this.beatEffects?.pulse(palette.accent);
+      }
+    }
+
+    // Liquid splash on beat
+    if (this.beatReactor.liquidSplashForce > 0.5 && this.liquidSystem) {
+      const force = this.beatReactor.liquidSplashForce * 0.00001;
+      this.liquidSystem.applyForce(0, -force);
+    }
+  }
+
+  private detectSpills(): void {
+    if (!this.spillDetector || !this.liquidSystem || !this.glassBody) return;
+
+    const particles = this.liquidSystem.getActiveParticles();
+    const bounds = this.glassBody.getInnerBounds();
+    this.spillDetector.checkSpills(particles, bounds);
+  }
+
+  private updateRendering(dt: number): void {
+    // Liquid metaball rendering
+    if (this.liquidSystem && this.drinkScene) {
+      this.drinkScene.updateLiquid(this.liquidSystem.getActiveParticles());
+    }
+
+    // Tool animations (GSAP handles its own timing)
     this.toolScene?.update(dt);
+
+    // Particle effects
     this.effectsScene?.update(dt);
+
+    // Beat overlay effects
     this.beatEffects?.update(dt);
 
-    // Interaction
-    const tiltAngle = this.drinkInteraction.update(dt);
-    if (tiltAngle !== 0 && this.drinkScene) {
-      this.drinkScene.getContainer().rotation = tiltAngle;
+    // Spawn steam for hot drinks during extraction
+    if (this.state.currentStep?.type === 'extract' || this.state.currentStep?.type === 'steam-milk') {
+      const glassPos = this.drinkScene?.getGlassPosition();
+      if (glassPos && Math.random() < 0.3) {
+        this.effectsScene?.spawnSteam(glassPos.x, glassPos.y - 40, 1);
+      }
     }
 
-    // Pour liquid particles during pour steps
-    if (this.pouringActive && this.liquidSystem) {
-      this.liquidSystem.pour(
-        SCENE_WIDTH / 2 + (Math.random() - 0.5) * 10,
-        GLASS_Y_BASE - 80,
-        0,
-        2,
-        POUR_RATE,
-      );
+    // Spawn bubbles during stir/shake
+    if (
+      (this.state.currentStep?.type === 'stir' || this.state.currentStep?.type === 'shake') &&
+      this.state.fillLevel > 0
+    ) {
+      const glassPos = this.drinkScene?.getGlassPosition();
+      if (glassPos && Math.random() < 0.2) {
+        this.effectsScene?.spawnBubbles(
+          glassPos.x + (Math.random() - 0.5) * 20,
+          glassPos.y,
+          1,
+        );
+      }
     }
+  }
 
-    // Update liquid physics
-    if (this.liquidSystem) {
-      this.liquidSystem.update(SCENE_HEIGHT + 50);
-      this.state.particleCount = this.liquidSystem.getActiveCount();
+  private updateUI(): void {
+    this.uiLayer?.setBPM(this.state.bpm);
+    this.uiLayer?.setGenre(this.state.currentGenre);
+    if (this.state.currentDrink) {
+      this.uiLayer?.setDrinkName(this.state.currentDrink.name);
+    }
+  }
 
-      // Render liquid
-      const particles = this.liquidSystem.getActiveParticles();
-      const palette = this.genreStyler.getCurrentPalette();
-      this.drinkScene?.updateLiquid(particles, this.currentLiquidColor);
+  // ══════════════════════════════════════════════════════════════════════
+  // AUDIO EVENT HANDLERS
+  // ══════════════════════════════════════════════════════════════════════
 
-      // Spill detection
-      if (this.glassBody) {
-        const bounds = this.glassBody.getInnerBounds();
-        const spills = this.spillDetector.checkSpills(particles, bounds);
-        if (spills > 0) {
-          this.state.spillCount += spills;
-          this.effectsScene?.spawnSplash(
-            SCENE_WIDTH / 2,
-            GLASS_Y_BASE,
-            spills,
+  private handleBeat(event: BeatEvent): void {
+    this.state.beatStrength = event.strength;
+    this.emit('beat', event);
+
+    if (event.strength > BEAT_THRESHOLD) {
+      this.beatReactor?.onBeat(event.strength);
+
+      // Splash effect on strong beats if glass has liquid
+      if (this.state.fillLevel > 0.1 && this.effectsScene) {
+        const glassPos = this.drinkScene?.getGlassPosition();
+        if (glassPos) {
+          this.effectsScene.spawnSplash(
+            glassPos.x,
+            glassPos.y - 20,
+            this.state.liquidColor,
+            Math.floor(event.strength * 3),
           );
         }
       }
     }
+  }
 
-    // Beat reactivity visuals
-    if (this.beatReactor.bounceOffset !== 0) {
-      this.drinkScene?.setBounce(this.beatReactor.bounceOffset);
+  private handleBpmUpdate(bpm: number): void {
+    this.state.bpm = bpm;
+  }
+
+  private handleGenreResult(result: GenreResult): void {
+    const newGenre = this.mapGenreToRecipeGenre(result.genre);
+    if (newGenre !== this.state.currentGenre && result.confidence > 0.3) {
+      this.changeGenre(newGenre);
     }
-    if (this.beatReactor.shakeIntensity > 0) {
-      this.drinkScene?.setShake(this.beatReactor.shakeIntensity);
-    }
-    if (this.beatReactor.colorPulse > 0 && this.beatEffects) {
-      const palette = this.genreStyler.getCurrentPalette();
-      this.beatEffects.flash(this.beatReactor.colorPulse);
-      this.beatEffects.pulse(palette.accent);
-    }
-    if (this.beatReactor.tableVibration > 0) {
-      this.tableScene?.setVibration(this.beatReactor.tableVibration);
+  }
+
+  private handleFeatures(features: AudioFeatures): void {
+    this.state.rms = features.rms;
+    this.beatReactor?.setRMS(features.rms);
+    this.intensityTracker?.push(features.rms);
+  }
+
+  /**
+   * Map the audio classifier genre labels to our recipe genre keys.
+   */
+  private mapGenreToRecipeGenre(genre: string): string {
+    const mapping: Record<string, string> = {
+      jazz: 'Jazz',
+      pop: 'Pop',
+      rock: 'Rock',
+      reggae: 'Reggae',
+      electronic: 'Electronic',
+      classical: 'Classical',
+      unknown: '',
+    };
+    return mapping[genre.toLowerCase()] ?? genre;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // GENRE CHANGE -> NEW DRINK
+  // ══════════════════════════════════════════════════════════════════════
+
+  /**
+   * Change the active genre. Triggers a new drink recipe selection
+   * and begins the drink-making timeline.
+   */
+  changeGenre(genre: string): void {
+    if (!genre) return;
+
+    this.state.currentGenre = genre;
+    this.genreStyler?.setGenre(genre);
+    this.emit('genre-change', genre);
+
+    // Select a drink for this genre
+    const recipe = selectDrink(genre);
+    this.startDrink(recipe);
+  }
+
+  /**
+   * Start making a specific drink recipe.
+   */
+  startDrink(recipe: DrinkRecipe): void {
+    // Tear down any in-progress drink
+    this.cleanupCurrentDrink();
+
+    this.state.currentDrink = recipe;
+    this.state.fillLevel = 0;
+    this.state.currentStepIndex = -1;
+    this.state.currentStep = null;
+    this.state.iceCubeCount = 0;
+    this.state.isShaking = false;
+    this.state.liquidColor = '#000000';
+
+    // Swap glass type
+    this.createGlassBody(recipe.glass);
+    const glassSpriteData = GLASS_SPRITE_MAP[recipe.glass];
+    this.drinkScene?.setGlass(glassSpriteData, SCENE_WIDTH / 2, GLASS_Y_BASE);
+
+    // Clear effects from previous drink
+    this.effectsScene?.dispose();
+    if (this.sceneManager) {
+      this.effectsScene = new EffectsScene();
+      this.effectsScene.init(this.sceneManager.getLayer('effects'));
     }
 
-    // Update timeline progress
-    if (this.drinkTimeline.isActive()) {
-      const duration = this.drinkTimeline.getDuration();
-      if (duration > 0) {
-        this.state.timelineProgress =
-          this.drinkTimeline.getTime() / duration;
+    // Clear liquid
+    this.liquidSystem?.clear();
+
+    // Set hit test target for the glass
+    const dims = GLASS_INNER_DIMENSIONS[recipe.glass];
+    this.hitTester?.clear();
+    this.hitTester?.addTarget({
+      id: 'glass',
+      bounds: {
+        x: SCENE_WIDTH / 2 - dims.w / 2,
+        y: GLASS_Y_BASE - dims.h,
+        width: dims.w,
+        height: dims.h,
+      },
+    });
+
+    this.setPhase('making');
+    this.emit('drink-start', recipe);
+
+    // Build and play the timeline
+    this.drinkTimeline = buildTimeline(recipe, (payload) => {
+      if (payload.step.description === '__complete__') {
+        this.onDrinkComplete();
+        return;
+      }
+      this.onTimelineStep(payload.step, payload.stepIndex);
+    });
+
+    this.drinkTimeline.play();
+  }
+
+  private onTimelineStep(step: RecipeStep, stepIndex: number): void {
+    this.state.currentStepIndex = stepIndex;
+    this.state.currentStep = step;
+    this.emit('step-change', step, stepIndex);
+
+    // Stop any active pour
+    this.isPouringLiquid = false;
+
+    // Hide previous tool
+    this.toolScene?.hideTool();
+
+    // Execute the step via the callback dispatcher
+    executeStep(step, {
+      onPour: (color, ingredient) => {
+        this.startPour(color, ingredient);
+      },
+      onMuddle: () => {
+        this.showToolAndAnimate('muddler', 'muddle');
+      },
+      onStir: () => {
+        this.showToolAndAnimate('bar spoon', 'stir');
+      },
+      onShake: () => {
+        this.state.isShaking = true;
+        this.showToolAndAnimate('shaker', 'shake');
+      },
+      onStrain: () => {
+        this.isPouringLiquid = false;
+        this.state.isShaking = false;
+        this.toolScene?.hideTool();
+      },
+      onAddIce: () => {
+        this.state.iceCubeCount = Math.min(6, this.state.iceCubeCount + 3);
+        // Splash effect for ice dropping
+        const glassPos = this.drinkScene?.getGlassPosition();
+        if (glassPos) {
+          this.effectsScene?.spawnSplash(glassPos.x, glassPos.y, '#CCDDFF', 5);
+        }
+      },
+      onGarnish: (type) => {
+        const garnishData = GARNISH_SPRITE_MAP[type];
+        if (garnishData) {
+          this.drinkScene?.setGarnish(garnishData, 0, -30);
+        }
+      },
+      onGrind: () => {
+        // Grinder visual + vibration
+        this.effectsScene?.spawnSteam(SCENE_WIDTH / 2, GLASS_Y_BASE - 60, 3);
+      },
+      onTamp: () => {
+        this.showToolAndAnimate('tamper', 'muddle');
+      },
+      onExtract: (color) => {
+        this.startPour(color, 'espresso');
+        this.effectsScene?.spawnSteam(SCENE_WIDTH / 2, GLASS_Y_BASE - 50, 2);
+      },
+      onBloom: (color) => {
+        this.startPour(color, 'bloom water');
+        this.effectsScene?.spawnSteam(SCENE_WIDTH / 2, GLASS_Y_BASE - 40, 3);
+      },
+      onPourOver: (color) => {
+        this.startPour(color, 'pour-over');
+        this.effectsScene?.spawnSteam(SCENE_WIDTH / 2, GLASS_Y_BASE - 40, 2);
+      },
+      onSteamMilk: () => {
+        this.effectsScene?.spawnSteam(SCENE_WIDTH / 2 + 30, GLASS_Y_BASE - 30, 5);
+      },
+      onPourMilk: (color) => {
+        this.startPour(color, 'milk');
+      },
+      onAddSugar: () => {
+        // Small visual effect for sugar cube
+        const glassPos = this.drinkScene?.getGlassPosition();
+        if (glassPos) {
+          this.effectsScene?.spawnSplash(glassPos.x, glassPos.y, '#FFFFFF', 3);
+        }
+      },
+      onSqueeze: (_ingredient) => {
+        // Juice squeeze visual
+        const glassPos = this.drinkScene?.getGlassPosition();
+        if (glassPos) {
+          this.effectsScene?.spawnSplash(glassPos.x, glassPos.y, '#C8E550', 4);
+        }
+      },
+      onFill: (color, _ingredient) => {
+        this.startPour(color, 'fill');
+      },
+      onLayer: (color, _ingredient) => {
+        this.startPour(color, 'layer');
+      },
+      onStepComplete: () => {
+        this.isPouringLiquid = false;
+        this.toolScene?.hideTool();
+      },
+    });
+  }
+
+  private startPour(color: string, ingredient: string): void {
+    this.isPouringLiquid = true;
+    this.currentPourColor = color;
+    this.state.liquidColor = color;
+
+    // Position pour above the glass center
+    this.pourX = SCENE_WIDTH / 2;
+    this.pourY = GLASS_Y_BASE - 60;
+
+    // Show bottle sprite if we have one
+    const bottleData = INGREDIENT_BOTTLE_MAP[ingredient];
+    if (bottleData) {
+      this.toolScene?.showTool(bottleData, this.pourX + 30, this.pourY - 20);
+      this.toolScene?.animatePour();
+    }
+  }
+
+  private showToolAndAnimate(toolName: string, animation: 'muddle' | 'stir' | 'shake' | 'pour'): void {
+    const toolData = TOOL_SPRITE_MAP[toolName];
+    if (!toolData || !this.toolScene) return;
+
+    const glassPos = this.drinkScene?.getGlassPosition() ?? { x: SCENE_WIDTH / 2, y: GLASS_Y_BASE };
+    this.toolScene.showTool(toolData, glassPos.x, glassPos.y - 10);
+
+    switch (animation) {
+      case 'muddle':
+        this.toolScene.animateMuddle();
+        break;
+      case 'stir':
+        this.toolScene.animateStir();
+        break;
+      case 'shake':
+        this.toolScene.animateShake();
+        break;
+      case 'pour':
+        this.toolScene.animatePour();
+        break;
+    }
+  }
+
+  private onDrinkComplete(): void {
+    this.isPouringLiquid = false;
+    this.state.isShaking = false;
+    this.toolScene?.hideTool();
+
+    // Add foam for shaken/blended drinks
+    if (this.state.currentDrink && this.state.fillLevel > 0.3) {
+      const glassPos = this.drinkScene?.getGlassPosition();
+      if (glassPos) {
+        const dims = GLASS_INNER_DIMENSIONS[this.state.currentDrink.glass];
+        this.effectsScene?.addFoam(
+          glassPos.x - dims.w / 2,
+          glassPos.y - dims.h / 2,
+          dims.w,
+          this.state.liquidColor,
+        );
       }
     }
 
-    // Emit state update for external consumers
-    this.emit('state-update', { ...this.state });
-
-    // Platform state sync
-    this.bridge?.postMessage({ type: 'state-update', state: this.state });
-  }
-
-  // ---- Phase Management ----
-
-  private setPhase(phase: GamePhase): void {
-    if (this.state.phase === phase) return;
-    this.state.phase = phase;
-    this.emit('phase-change', phase);
-  }
-
-  // ---- Public API / Manual Controls ----
-
-  /** Manually simulate a beat event. */
-  simulateBeat(strength = 0.8): void {
-    const event: BeatEvent = {
-      time: performance.now() / 1000,
-      strength,
-      isBass: true,
-    };
-    this.state.beatCount++;
-    this.beatReactor.onBeat(strength);
-    this.emit('beat', event);
-
-    if (this.liquidSystem && this.state.phase === 'interactive') {
-      this.liquidSystem.applyForce(0, -this.beatReactor.liquidSplashForce);
+    this.setPhase('complete');
+    this.state.drinksCompleted++;
+    if (this.state.currentDrink) {
+      this.emit('drink-complete', this.state.currentDrink);
     }
   }
 
-  /** Manually set the genre (triggers drink selection). */
-  setGenre(genre: Genre): void {
-    this.handleGenreChange(genre);
+  // ══════════════════════════════════════════════════════════════════════
+  // DRINK INTERACTION HANDLERS
+  // ══════════════════════════════════════════════════════════════════════
+
+  private handleTiltDrink({ progress }: { progress: number }): void {
+    this.state.isTilting = true;
+    // Reduce fill level as user drinks
+    this.state.fillLevel = Math.max(0, this.state.fillLevel - progress * 0.01);
   }
 
-  /** Pause the game loop and timeline. */
-  pause(): void {
-    this.state.isPaused = true;
-    this.drinkTimeline.pause();
-    this.setPhase('paused');
+  private handleTiltEnd(): void {
+    this.state.isTilting = false;
   }
 
-  /** Resume the game loop and timeline. */
-  resume(): void {
-    this.state.isPaused = false;
-    this.drinkTimeline.resume();
-    this.setPhase(this.drinkTimeline.isActive() ? 'playing' : 'interactive');
+  private handleAutoEmpty(): void {
+    if (this.state.phase !== 'complete') return;
+
+    this.setPhase('emptying');
+    this.state.fillLevel = 0;
+    this.liquidSystem?.clear();
+    this.effectsScene?.clearFoam();
+
+    // After emptying, return to idle
+    setTimeout(() => {
+      this.setPhase('idle');
+      this.drinkScene?.setGarnish(null);
+    }, 1000);
   }
 
-  /** Get a snapshot of current game state. */
-  getState(): GameState {
+  // ══════════════════════════════════════════════════════════════════════
+  // PLATFORM MESSAGE HANDLING
+  // ══════════════════════════════════════════════════════════════════════
+
+  private handlePlatformMessage(message: unknown): void {
+    if (!message || typeof message !== 'object') return;
+
+    const msg = message as Record<string, unknown>;
+
+    switch (msg.type) {
+      case 'genre-change':
+        if (typeof msg.genre === 'string') {
+          this.changeGenre(msg.genre);
+        }
+        break;
+      case 'start-drink':
+        if (typeof msg.genre === 'string') {
+          this.changeGenre(msg.genre);
+        }
+        break;
+      case 'pause':
+        this.gameLoop?.stop();
+        this.drinkTimeline?.pause();
+        break;
+      case 'resume':
+        this.gameLoop?.start();
+        this.drinkTimeline?.play();
+        break;
+      default:
+        break;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // STATE MANAGEMENT
+  // ══════════════════════════════════════════════════════════════════════
+
+  private setPhase(phase: GamePhase): void {
+    this.state.phase = phase;
+    this.emit('phase-change', phase);
+
+    // Notify platform
+    this.bridge?.postMessage({ type: 'phase-change', phase });
+  }
+
+  /**
+   * Get a snapshot of the current game state. Returns a shallow copy.
+   */
+  getState(): Readonly<GameState> {
     return { ...this.state };
   }
 
-  /** Get the scene manager for external access. */
-  getSceneManager(): SceneManager {
-    return this.sceneManager;
+  /**
+   * Get the current game phase.
+   */
+  get phase(): GamePhase {
+    return this.state.phase;
   }
 
-  /** Get the audio bus for external access. */
-  getAudioBus(): AudioBus {
-    return this.audioBus;
+  /**
+   * Whether the game loop is currently running.
+   */
+  get isRunning(): boolean {
+    return this.gameLoop?.running ?? false;
   }
 
-  /** Clean up all resources. */
+  // ══════════════════════════════════════════════════════════════════════
+  // MANUAL CONTROLS (for testing / external API)
+  // ══════════════════════════════════════════════════════════════════════
+
+  /**
+   * Manually trigger a beat event (useful for testing without audio).
+   */
+  simulateBeat(strength = 1.5): void {
+    this.handleBeat({ time: performance.now() / 1000, strength, isBass: true });
+  }
+
+  /**
+   * Manually set the genre (bypasses audio classification).
+   */
+  setGenre(genre: string): void {
+    this.changeGenre(genre);
+  }
+
+  /**
+   * Pause the game loop.
+   */
+  pause(): void {
+    this.gameLoop?.stop();
+    this.drinkTimeline?.pause();
+  }
+
+  /**
+   * Resume the game loop.
+   */
+  resume(): void {
+    this.gameLoop?.start();
+    this.drinkTimeline?.play();
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // CLEANUP
+  // ══════════════════════════════════════════════════════════════════════
+
+  private cleanupCurrentDrink(): void {
+    // Kill the existing timeline
+    if (this.drinkTimeline) {
+      this.drinkTimeline.kill();
+      this.drinkTimeline = null;
+    }
+    this.isPouringLiquid = false;
+    this.state.isShaking = false;
+    this.toolScene?.hideTool();
+  }
+
+  /**
+   * Tear down and release all resources.
+   */
   dispose(): void {
-    this.gameLoop.dispose();
-    this.drinkTimeline.dispose();
-    this.audioBus.dispose();
-    this.dragManager.dispose();
-    this.drinkInteraction.dispose();
+    // Stop the game loop first
+    this.gameLoop?.dispose();
+    this.gameLoop = null;
 
-    this.tableScene?.dispose();
-    this.drinkScene?.dispose();
-    this.toolScene?.dispose();
-    this.effectsScene?.dispose();
-    this.beatEffects?.dispose();
-    this.uiLayer?.dispose();
+    // Kill drink timeline
+    this.cleanupCurrentDrink();
 
+    // Interaction
+    this.drinkInteraction?.dispose();
+    this.drinkInteraction = null;
+    this.dragManager?.dispose();
+    this.dragManager = null;
+    this.hitTester?.clear();
+    this.hitTester = null;
+
+    // Audio
+    this.audioBus?.stop();
+    this.audioBus?.removeAllListeners();
+    this.audioBus = null;
+    if (this.audioContext) {
+      this.audioContext.close().catch(() => {});
+      this.audioContext = null;
+    }
+
+    // Physics
     this.liquidSystem?.dispose();
+    this.liquidSystem = null;
     this.glassBody?.dispose();
-    this.physicsWorld.dispose();
+    this.glassBody = null;
+    this.physicsWorld?.dispose();
+    this.physicsWorld = null;
+    this.spillDetector = null;
 
-    this.sceneManager.destroy();
+    // Rendering
+    this.drinkScene?.dispose();
+    this.drinkScene = null;
+    this.effectsScene?.dispose();
+    this.effectsScene = null;
+    this.beatEffects = null;
+    this.toolScene = null;
+    this.tableScene = null;
+    this.uiLayer = null;
+    this.sceneManager?.destroy();
+    this.sceneManager = null;
+
+    // Reactivity
+    this.beatReactor?.reset();
+    this.beatReactor = null;
+    this.genreStyler = null;
+    this.intensityTracker?.reset();
+    this.intensityTracker = null;
+
+    // Platform
+    this.bridge = null;
+
+    // State
+    this.state = createInitialGameState();
+
+    // Events
     this.removeAllListeners();
-
-    this.initialized = false;
   }
 }

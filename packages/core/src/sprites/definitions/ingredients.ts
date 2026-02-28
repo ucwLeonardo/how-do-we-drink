@@ -1,256 +1,290 @@
-import type { SpriteData } from '../SpriteData.js';
+import type { SpriteData } from '../SpriteData';
 
-const _ = '';
+const __ = ''; // transparent
 
-// Bottle colors
-const BG = '#2E7D32'; // green glass
-const BGH = '#4CAF50'; // green highlight
-const BGD = '#1B5E20'; // green dark
-const BA = '#D4A574'; // amber glass
-const BAH = '#E8C898'; // amber highlight
-const BAD = '#A67C52'; // amber dark
-const BW = '#E0E0E0'; // white/clear glass
-const BWH = '#F5F5F5'; // clear highlight
-const BWD = '#BDBDBD'; // clear dark
-const LBL = '#FFF8E1'; // label
-const CAP = '#424242'; // cap
-
-/** Whiskey bottle - 10x24, amber */
+// ---------------------------------------------------------------------------
+// WHISKEY_BOTTLE  10x24 - Bourbon/whiskey bottle with label
+// ---------------------------------------------------------------------------
 export const WHISKEY_BOTTLE: SpriteData = (() => {
-  const s: SpriteData = [];
-  // Cap (rows 0-1)
-  s.push([_, _, _, _, CAP, CAP, _, _, _, _]);
-  s.push([_, _, _, CAP, CAP, CAP, CAP, _, _, _]);
-  // Neck (rows 2-7)
-  for (let i = 0; i < 6; i++) {
-    s.push([_, _, _, BAD, BAH, BA, BAD, _, _, _]);
-  }
-  // Shoulder (rows 8-9)
-  s.push([_, _, BAD, BAH, BA, BA, BA, BAD, _, _]);
-  s.push([_, BAD, BAH, BA, BA, BA, BA, BA, BAD, _]);
-  // Body with label (rows 10-19)
-  for (let i = 0; i < 10; i++) {
-    const row: string[] = new Array(10).fill(_);
-    row[1] = BAD;
-    row[2] = BAH;
-    if (i >= 2 && i <= 7) {
-      for (let x = 3; x < 7; x++) row[x] = LBL;
-    } else {
-      for (let x = 3; x < 7; x++) row[x] = BA;
-    }
-    row[7] = BA;
-    row[8] = BAD;
-    s.push(row);
-  }
-  // Bottom (rows 20-23)
-  s.push([_, BAD, BA, BA, BA, BA, BA, BA, BAD, _]);
-  s.push([_, BAD, BA, BA, BA, BA, BA, BA, BAD, _]);
-  s.push([_, BAD, BAD, BA, BA, BA, BA, BAD, BAD, _]);
-  s.push([_, _, BAD, BAD, BAD, BAD, BAD, BAD, _, _]);
-  return s;
+  const G1 = '#C8A050'; // amber highlight
+  const G2 = '#A07830'; // amber body
+  const G3 = '#785820'; // amber shadow
+  const G4 = '#583C10'; // amber deep
+  const LB = '#F5E8D0'; // label
+  const LD = '#D4C4A8'; // label shadow
+  const CP = '#8B7355'; // cap
+  return [
+    /* 01 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 02 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 03 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 04 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 05 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 06 */ [__,__,G1,G2,G2,G2,G2,G3,__,__],
+    /* 07 */ [__,G1,G2,G2,G2,G2,G2,G2,G3,__],
+    /* 08 */ [G1,G2,G2,__,__,__,__,G2,G2,G3],
+    /* 09 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 10 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 11 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 12 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 13 */ [G1,LB,LD,LB,LB,LB,LB,LD,LB,G3],
+    /* 14 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 15 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 16 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 17 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 18 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 19 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 20 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 21 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 22 */ [G1,G2,G2,G2,G2,G2,G2,G2,G2,G3],
+    /* 23 */ [__,G3,G3,G3,G3,G3,G3,G3,G3,__],
+    /* 24 */ [__,G4,G4,G4,G4,G4,G4,G4,G4,__],
+  ];
 })();
 
-/** Tequila bottle - 10x24, clear */
+// ---------------------------------------------------------------------------
+// TEQUILA_BOTTLE  10x24 - Clear tequila bottle
+// ---------------------------------------------------------------------------
 export const TEQUILA_BOTTLE: SpriteData = (() => {
-  const s: SpriteData = [];
-  s.push([_, _, _, _, CAP, CAP, _, _, _, _]);
-  s.push([_, _, _, CAP, CAP, CAP, CAP, _, _, _]);
-  for (let i = 0; i < 6; i++) {
-    s.push([_, _, _, BWD, BWH, BW, BWD, _, _, _]);
-  }
-  s.push([_, _, BWD, BWH, BW, BW, BW, BWD, _, _]);
-  s.push([_, BWD, BWH, BW, BW, BW, BW, BW, BWD, _]);
-  for (let i = 0; i < 10; i++) {
-    const row: string[] = new Array(10).fill(_);
-    row[1] = BWD;
-    row[2] = BWH;
-    if (i >= 2 && i <= 7) {
-      for (let x = 3; x < 7; x++) row[x] = LBL;
-    } else {
-      for (let x = 3; x < 7; x++) row[x] = BW;
-    }
-    row[7] = BW;
-    row[8] = BWD;
-    s.push(row);
-  }
-  s.push([_, BWD, BW, BW, BW, BW, BW, BW, BWD, _]);
-  s.push([_, BWD, BW, BW, BW, BW, BW, BW, BWD, _]);
-  s.push([_, BWD, BWD, BW, BW, BW, BW, BWD, BWD, _]);
-  s.push([_, _, BWD, BWD, BWD, BWD, BWD, BWD, _, _]);
-  return s;
+  const G1 = '#E8F0E8'; // pale green highlight
+  const G2 = '#C0D8C0'; // pale green body
+  const G3 = '#98B898'; // pale green shadow
+  const G4 = '#709870'; // pale green deep
+  const LB = '#FFF8E8'; // label
+  const LD = '#E8D8B8'; // label shadow
+  const CP = '#C0A060'; // gold cap
+  return [
+    /* 01 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 02 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 03 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 04 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 05 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 06 */ [__,__,G1,G2,G2,G2,G2,G3,__,__],
+    /* 07 */ [__,G1,G2,G2,G2,G2,G2,G2,G3,__],
+    /* 08 */ [G1,G2,G2,__,__,__,__,G2,G2,G3],
+    /* 09 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 10 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 11 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 12 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 13 */ [G1,LB,LD,LB,LB,LB,LB,LD,LB,G3],
+    /* 14 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 15 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 16 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 17 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 18 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 19 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 20 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 21 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 22 */ [G1,G2,G2,G2,G2,G2,G2,G2,G2,G3],
+    /* 23 */ [__,G3,G3,G3,G3,G3,G3,G3,G3,__],
+    /* 24 */ [__,G4,G4,G4,G4,G4,G4,G4,G4,__],
+  ];
 })();
 
-/** Rum bottle - 10x24, dark amber */
-const RD = '#5D4037'; // dark rum
-const RDH = '#795548'; // dark rum highlight
-const RDD = '#3E2723'; // dark rum shadow
-
+// ---------------------------------------------------------------------------
+// RUM_BOTTLE  10x24 - Dark rum bottle
+// ---------------------------------------------------------------------------
 export const RUM_BOTTLE: SpriteData = (() => {
-  const s: SpriteData = [];
-  s.push([_, _, _, _, CAP, CAP, _, _, _, _]);
-  s.push([_, _, _, CAP, CAP, CAP, CAP, _, _, _]);
-  for (let i = 0; i < 6; i++) {
-    s.push([_, _, _, RDD, RDH, RD, RDD, _, _, _]);
-  }
-  s.push([_, _, RDD, RDH, RD, RD, RD, RDD, _, _]);
-  s.push([_, RDD, RDH, RD, RD, RD, RD, RD, RDD, _]);
-  for (let i = 0; i < 10; i++) {
-    const row: string[] = new Array(10).fill(_);
-    row[1] = RDD;
-    row[2] = RDH;
-    if (i >= 2 && i <= 7) {
-      for (let x = 3; x < 7; x++) row[x] = LBL;
-    } else {
-      for (let x = 3; x < 7; x++) row[x] = RD;
-    }
-    row[7] = RD;
-    row[8] = RDD;
-    s.push(row);
-  }
-  s.push([_, RDD, RD, RD, RD, RD, RD, RD, RDD, _]);
-  s.push([_, RDD, RD, RD, RD, RD, RD, RD, RDD, _]);
-  s.push([_, RDD, RDD, RD, RD, RD, RD, RDD, RDD, _]);
-  s.push([_, _, RDD, RDD, RDD, RDD, RDD, RDD, _, _]);
-  return s;
+  const G1 = '#6B4226'; // dark brown highlight
+  const G2 = '#4A2E18'; // dark brown body
+  const G3 = '#331E10'; // dark brown shadow
+  const G4 = '#221408'; // dark brown deep
+  const LB = '#F0E0C0'; // label
+  const LD = '#D0C0A0'; // label shadow
+  const CP = '#2A2A2A'; // dark cap
+  return [
+    /* 01 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 02 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 03 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 04 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 05 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 06 */ [__,__,G1,G2,G2,G2,G2,G3,__,__],
+    /* 07 */ [__,G1,G2,G2,G2,G2,G2,G2,G3,__],
+    /* 08 */ [G1,G2,G2,__,__,__,__,G2,G2,G3],
+    /* 09 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 10 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 11 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 12 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 13 */ [G1,LB,LD,LB,LB,LB,LB,LD,LB,G3],
+    /* 14 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 15 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 16 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 17 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 18 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 19 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 20 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 21 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 22 */ [G1,G2,G2,G2,G2,G2,G2,G2,G2,G3],
+    /* 23 */ [__,G3,G3,G3,G3,G3,G3,G3,G3,__],
+    /* 24 */ [__,G4,G4,G4,G4,G4,G4,G4,G4,__],
+  ];
 })();
 
-/** Vodka bottle - 10x24, clear/blue */
-const VB = '#E3F2FD'; // vodka blue tint
-const VBH = '#FFFFFF'; // vodka highlight
-const VBD = '#BBDEFB'; // vodka shadow
-
+// ---------------------------------------------------------------------------
+// VODKA_BOTTLE  10x24 - Clear vodka bottle
+// ---------------------------------------------------------------------------
 export const VODKA_BOTTLE: SpriteData = (() => {
-  const s: SpriteData = [];
-  s.push([_, _, _, _, CAP, CAP, _, _, _, _]);
-  s.push([_, _, _, CAP, CAP, CAP, CAP, _, _, _]);
-  for (let i = 0; i < 6; i++) {
-    s.push([_, _, _, VBD, VBH, VB, VBD, _, _, _]);
-  }
-  s.push([_, _, VBD, VBH, VB, VB, VB, VBD, _, _]);
-  s.push([_, VBD, VBH, VB, VB, VB, VB, VB, VBD, _]);
-  for (let i = 0; i < 10; i++) {
-    const row: string[] = new Array(10).fill(_);
-    row[1] = VBD;
-    row[2] = VBH;
-    if (i >= 2 && i <= 7) {
-      for (let x = 3; x < 7; x++) row[x] = LBL;
-    } else {
-      for (let x = 3; x < 7; x++) row[x] = VB;
-    }
-    row[7] = VB;
-    row[8] = VBD;
-    s.push(row);
-  }
-  s.push([_, VBD, VB, VB, VB, VB, VB, VB, VBD, _]);
-  s.push([_, VBD, VB, VB, VB, VB, VB, VB, VBD, _]);
-  s.push([_, VBD, VBD, VB, VB, VB, VB, VBD, VBD, _]);
-  s.push([_, _, VBD, VBD, VBD, VBD, VBD, VBD, _, _]);
-  return s;
+  const G1 = '#F0F4F8'; // clear highlight
+  const G2 = '#D0D8E0'; // clear body
+  const G3 = '#B0B8C0'; // clear shadow
+  const G4 = '#8898A0'; // clear deep
+  const LB = '#E0E8F0'; // blue-tint label
+  const LD = '#C0C8D8'; // label shadow
+  const CP = '#C0C0C0'; // silver cap
+  return [
+    /* 01 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 02 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 03 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 04 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 05 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 06 */ [__,__,G1,G2,G2,G2,G2,G3,__,__],
+    /* 07 */ [__,G1,G2,G2,G2,G2,G2,G2,G3,__],
+    /* 08 */ [G1,G2,G2,__,__,__,__,G2,G2,G3],
+    /* 09 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 10 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 11 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 12 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 13 */ [G1,LB,LD,LB,LB,LB,LB,LD,LB,G3],
+    /* 14 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 15 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 16 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 17 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 18 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 19 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 20 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 21 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 22 */ [G1,G2,G2,G2,G2,G2,G2,G2,G2,G3],
+    /* 23 */ [__,G3,G3,G3,G3,G3,G3,G3,G3,__],
+    /* 24 */ [__,G4,G4,G4,G4,G4,G4,G4,G4,__],
+  ];
 })();
 
-/** Coffee liqueur bottle - 10x24, dark brown */
-const CL = '#4E342E';
-const CLH = '#6D4C41';
-const CLD = '#3E2723';
-
+// ---------------------------------------------------------------------------
+// COFFEE_LIQUEUR_BOTTLE  10x24 - Kahlua-style dark bottle
+// ---------------------------------------------------------------------------
 export const COFFEE_LIQUEUR_BOTTLE: SpriteData = (() => {
-  const s: SpriteData = [];
-  s.push([_, _, _, _, CAP, CAP, _, _, _, _]);
-  s.push([_, _, _, CAP, CAP, CAP, CAP, _, _, _]);
-  for (let i = 0; i < 6; i++) {
-    s.push([_, _, _, CLD, CLH, CL, CLD, _, _, _]);
-  }
-  s.push([_, _, CLD, CLH, CL, CL, CL, CLD, _, _]);
-  s.push([_, CLD, CLH, CL, CL, CL, CL, CL, CLD, _]);
-  for (let i = 0; i < 10; i++) {
-    const row: string[] = new Array(10).fill(_);
-    row[1] = CLD;
-    row[2] = CLH;
-    if (i >= 2 && i <= 7) {
-      for (let x = 3; x < 7; x++) row[x] = LBL;
-    } else {
-      for (let x = 3; x < 7; x++) row[x] = CL;
-    }
-    row[7] = CL;
-    row[8] = CLD;
-    s.push(row);
-  }
-  s.push([_, CLD, CL, CL, CL, CL, CL, CL, CLD, _]);
-  s.push([_, CLD, CL, CL, CL, CL, CL, CL, CLD, _]);
-  s.push([_, CLD, CLD, CL, CL, CL, CL, CLD, CLD, _]);
-  s.push([_, _, CLD, CLD, CLD, CLD, CLD, CLD, _, _]);
-  return s;
+  const G1 = '#5C3A1E'; // coffee brown highlight
+  const G2 = '#3E2814'; // coffee brown body
+  const G3 = '#2A1C0E'; // coffee brown shadow
+  const G4 = '#1A1008'; // coffee brown deep
+  const LB = '#FFE8C0'; // warm label
+  const LD = '#E0C890'; // label shadow
+  const CP = '#FFD700'; // gold cap
+  return [
+    /* 01 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 02 */ [__,__,__,CP,CP,CP,CP,__,__,__],
+    /* 03 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 04 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 05 */ [__,__,__,G1,G2,G2,G3,__,__,__],
+    /* 06 */ [__,__,G1,G2,G2,G2,G2,G3,__,__],
+    /* 07 */ [__,G1,G2,G2,G2,G2,G2,G2,G3,__],
+    /* 08 */ [G1,G2,G2,__,__,__,__,G2,G2,G3],
+    /* 09 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 10 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 11 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 12 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 13 */ [G1,LB,LD,LB,LB,LB,LB,LD,LB,G3],
+    /* 14 */ [G1,LB,LD,LD,LD,LD,LD,LD,LB,G3],
+    /* 15 */ [G1,LB,LB,LB,LB,LB,LB,LB,LB,G3],
+    /* 16 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 17 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 18 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 19 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 20 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 21 */ [G1,G2,__,__,__,__,__,__,G2,G3],
+    /* 22 */ [G1,G2,G2,G2,G2,G2,G2,G2,G2,G3],
+    /* 23 */ [__,G3,G3,G3,G3,G3,G3,G3,G3,__],
+    /* 24 */ [__,G4,G4,G4,G4,G4,G4,G4,G4,__],
+  ];
 })();
 
-// Small ingredient sprites
-const LG = '#32CD32'; // lime green
-const LGH = '#7CFC00'; // lime highlight
-const LGD = '#228B22'; // lime dark
+// ---------------------------------------------------------------------------
+// LIME  8x8 - Fresh whole lime
+// ---------------------------------------------------------------------------
+export const LIME: SpriteData = (() => {
+  const L1 = '#90EE90'; // lime highlight
+  const L2 = '#32CD32'; // lime body
+  const L3 = '#228B22'; // lime shadow
+  const L4 = '#006400'; // lime deep shadow
+  return [
+    /* 1 */ [__,__,L1,L1,L1,L2,__,__],
+    /* 2 */ [__,L1,L2,L2,L2,L2,L3,__],
+    /* 3 */ [L1,L2,L2,L1,L2,L2,L2,L3],
+    /* 4 */ [L1,L2,L1,L2,L2,L2,L2,L3],
+    /* 5 */ [L2,L2,L2,L2,L2,L2,L3,L4],
+    /* 6 */ [L2,L2,L2,L2,L2,L3,L3,L4],
+    /* 7 */ [__,L3,L3,L2,L3,L3,L4,__],
+    /* 8 */ [__,__,L4,L3,L3,L4,__,__],
+  ];
+})();
 
-/** Lime - 8x8 */
-export const LIME: SpriteData = [
-  [_, _, LGD, LG, LG, LGD, _, _],
-  [_, LGD, LGH, LG, LG, LG, LGD, _],
-  [LGD, LGH, LG, LG, LG, LG, LG, LGD],
-  [LGD, LG, LG, LG, LG, LG, LG, LGD],
-  [LGD, LG, LG, LG, LG, LG, LG, LGD],
-  [LGD, LG, LG, LG, LG, LG, LGD, _],
-  [_, LGD, LG, LG, LG, LGD, _, _],
-  [_, _, LGD, LGD, LGD, _, _, _],
-];
+// ---------------------------------------------------------------------------
+// MINT_LEAF  6x6 - Single mint leaf
+// ---------------------------------------------------------------------------
+export const MINT_LEAF: SpriteData = (() => {
+  const M1 = '#90EE90'; // mint highlight
+  const M2 = '#3CB371'; // mint body
+  const M3 = '#228B22'; // mint shadow
+  const M4 = '#006400'; // mint deep
+  return [
+    /* 1 */ [__,__,M1,M2,__,__],
+    /* 2 */ [__,M1,M2,M2,M3,__],
+    /* 3 */ [M1,M2,M1,M2,M2,M3],
+    /* 4 */ [M2,M2,M2,M3,M3,M4],
+    /* 5 */ [__,M3,M2,M3,M4,__],
+    /* 6 */ [__,__,M4,M4,__,__],
+  ];
+})();
 
-/** Mint leaf - 6x6 */
-const MG = '#2E7D32';
-const MGH = '#4CAF50';
-const MGD = '#1B5E20';
+// ---------------------------------------------------------------------------
+// SUGAR_CUBE  6x6 - White sugar cube
+// ---------------------------------------------------------------------------
+export const SUGAR_CUBE: SpriteData = (() => {
+  const S1 = '#FFFFFF'; // highlight
+  const S2 = '#F0F0F0'; // body
+  const S3 = '#D8D8D8'; // shadow
+  const S4 = '#C0C0C0'; // deep shadow
+  return [
+    /* 1 */ [__,S1,S1,S1,S1,__],
+    /* 2 */ [S1,S2,S2,S2,S2,S3],
+    /* 3 */ [S1,S2,S1,S2,S2,S3],
+    /* 4 */ [S1,S2,S2,S2,S2,S3],
+    /* 5 */ [S1,S2,S2,S2,S3,S4],
+    /* 6 */ [__,S3,S4,S4,S4,__],
+  ];
+})();
 
-export const MINT_LEAF: SpriteData = [
-  [_, _, MGD, MGH, _, _],
-  [_, MGD, MGH, MG, MGD, _],
-  [MGD, MGH, MG, MG, MG, MGD],
-  [MGD, MG, MG, MG, MG, MGD],
-  [_, MGD, MG, MG, MGD, _],
-  [_, _, MGD, MGD, _, _],
-];
+// ---------------------------------------------------------------------------
+// COFFEE_BEANS  8x6 - Small pile of coffee beans
+// ---------------------------------------------------------------------------
+export const COFFEE_BEANS: SpriteData = (() => {
+  const B1 = '#8B6914'; // bean highlight
+  const B2 = '#6B4226'; // bean body
+  const B3 = '#4A2E18'; // bean shadow
+  const B4 = '#331E10'; // bean deep
+  return [
+    /* 1 */ [__,__,B1,B2,__,B1,B2,__],
+    /* 2 */ [__,B1,B2,B3,B1,B2,B3,__],
+    /* 3 */ [B1,B2,B3,B2,B2,B3,B2,B3],
+    /* 4 */ [B2,B3,B4,__,B3,B4,B3,B4],
+    /* 5 */ [__,B2,B3,B1,B2,B3,B4,__],
+    /* 6 */ [__,__,B4,B3,B4,B4,__,__],
+  ];
+})();
 
-/** Sugar cube - 6x6 */
-const SC = '#FFFFFF';
-const SCH = '#F5F5F5';
-const SCD = '#E0E0E0';
-
-export const SUGAR_CUBE: SpriteData = [
-  [_, SCD, SCH, SCH, SCD, _],
-  [SCD, SCH, SC, SC, SCH, SCD],
-  [SCD, SC, SC, SC, SC, SCD],
-  [SCD, SC, SC, SC, SC, SCD],
-  [SCD, SCH, SC, SC, SCH, SCD],
-  [_, SCD, SCD, SCD, SCD, _],
-];
-
-/** Coffee beans - 8x6 */
-const CB = '#3E2723';
-const CBH = '#5D4037';
-const CBD = '#1B0F0A';
-
-export const COFFEE_BEANS: SpriteData = [
-  [_, CB, CBH, _, _, CBH, CB, _],
-  [CB, CBH, CBD, CB, CB, CBD, CBH, CB],
-  [CB, CB, CBD, CBH, CBH, CBD, CB, CB],
-  [CB, CBH, CBD, CB, CB, CBD, CBH, CB],
-  [_, CB, CB, _, _, CB, CB, _],
-  [_, _, _, _, _, _, _, _],
-];
-
-/** Ice cube - 6x6 */
-const IC = '#E3F2FD';
-const ICH = '#FFFFFF';
-const ICD = '#BBDEFB';
-
-export const ICE_CUBE: SpriteData = [
-  [_, ICD, ICH, ICH, ICD, _],
-  [ICD, ICH, IC, IC, ICH, ICD],
-  [ICD, IC, ICH, IC, IC, ICD],
-  [ICD, IC, IC, ICH, IC, ICD],
-  [ICD, IC, IC, IC, IC, ICD],
-  [_, ICD, ICD, ICD, ICD, _],
-];
+// ---------------------------------------------------------------------------
+// ICE_CUBE  6x6 - Translucent ice cube
+// ---------------------------------------------------------------------------
+export const ICE_CUBE: SpriteData = (() => {
+  const I1 = '#E8F8FF'; // ice highlight
+  const I2 = '#C0E8F8'; // ice body
+  const I3 = '#98D0E8'; // ice shadow
+  const I4 = '#78B8D8'; // ice deep shadow
+  return [
+    /* 1 */ [__,I1,I1,I1,I1,__],
+    /* 2 */ [I1,I2,I1,I2,I2,I3],
+    /* 3 */ [I1,I2,I2,I2,I2,I3],
+    /* 4 */ [I1,I2,I2,I1,I3,I4],
+    /* 5 */ [I2,I3,I3,I3,I3,I4],
+    /* 6 */ [__,I4,I4,I4,I4,__],
+  ];
+})();
